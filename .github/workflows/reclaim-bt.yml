@@ -1,0 +1,52 @@
+name: 9:15 Reclaim history
+on:
+  schedule:
+    # odd minutes on purpose: GitHub delays runs set for :00, :10, :30 and :40
+    - cron: "23 */6 * * *"
+  workflow_dispatch:
+concurrency:
+  group: reclaim-bt
+  cancel-in-progress: false
+permissions:
+  contents: write
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Replay the rules on six months of 5-minute candles, a chunk of stocks at a time
+        env:
+          ANGEL_API_KEY: ${{ secrets.ANGEL_API_KEY }}
+          ANGEL_CLIENT_CODE: ${{ secrets.ANGEL_CLIENT_CODE }}
+          ANGEL_PIN: ${{ secrets.ANGEL_PIN }}
+          ANGEL_TOTP_SECRET: ${{ secrets.ANGEL_TOTP_SECRET }}
+          RECLAIM_CHUNK: "120"
+        run: |
+          set +e
+          git config user.name "github-actions"
+          git config user.email "actions@users.noreply.github.com"
+          publish() {
+            git rebase --abort 2>/dev/null
+            git add docs/data/reclaim_bt.json docs/data/reclaim_trades.json docs/data/reclaim_state.json docs/data/reclaim_liq.json config/reclaim_universe.json
+            if ! git diff --cached --quiet; then
+              git commit -m "9:15 Reclaim history"
+              for i in 1 2 3; do git fetch -q origin main && git rebase --autostash -X theirs origin/main && git push origin HEAD:main && break; git rebase --abort 2>/dev/null; sleep 5; done
+            fi
+          }
+          # one job runs at most six hours: stop after 5 h 40 m, the next scheduled run carries on
+          END=$(( $(date +%s) + 20400 ))
+          FAILS=0
+          while [ "$(date +%s)" -lt "$END" ]; do
+            python backend/reclaim_bt.py
+            CODE=$?
+            publish
+            if [ "$CODE" -eq 3 ]; then echo "All stocks are done."; break; fi
+            if [ "$CODE" -ne 0 ]; then FAILS=$((FAILS+1)); echo "chunk failed ($FAILS)"; [ "$FAILS" -ge 3 ] && break; sleep 60; else FAILS=0; fi
+          done
+          exit 0
