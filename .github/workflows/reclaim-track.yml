@@ -1,0 +1,41 @@
+name: 9:15 Reclaim follow-up
+on:
+  schedule:
+    # 11:07, 13:07, 14:37 and 15:47 IST; the last one settles the day's trades for good
+    - cron: "37 5 * * 1-5"
+    - cron: "37 7 * * 1-5"
+    - cron: "7 9 * * 1-5"
+    - cron: "17 10 * * 1-5"
+  workflow_dispatch:
+concurrency:
+  group: reclaim-track
+  cancel-in-progress: false
+permissions:
+  contents: write
+jobs:
+  track:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Follow the open Live record entries
+        env:
+          ANGEL_API_KEY: ${{ secrets.ANGEL_API_KEY }}
+          ANGEL_CLIENT_CODE: ${{ secrets.ANGEL_CLIENT_CODE }}
+          ANGEL_PIN: ${{ secrets.ANGEL_PIN }}
+          ANGEL_TOTP_SECRET: ${{ secrets.ANGEL_TOTP_SECRET }}
+        run: python backend/reclaim_live.py track
+      - name: Commit data
+        if: always()
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@users.noreply.github.com"
+          git add docs/data/reclaim_live.json docs/data/reclaim_ledger.json docs/data/reclaim_live_state.json
+          git diff --cached --quiet && exit 0
+          git commit -m "9:15 Reclaim follow-up"
+          for i in 1 2 3; do git fetch -q origin main && git rebase --autostash -X theirs origin/main && git push origin HEAD:main && break; git rebase --abort 2>/dev/null; sleep 5; done
