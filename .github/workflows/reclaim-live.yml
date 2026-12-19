@@ -1,0 +1,48 @@
+name: 9:15 Reclaim scan
+on:
+  schedule:
+    # 09:18 IST and a backup at 09:27 IST (odd minutes on purpose); a second run that starts late simply finds the scan window over
+    - cron: "48 3 * * 1-5"
+    - cron: "57 3 * * 1-5"
+  workflow_dispatch:
+concurrency:
+  group: reclaim-live
+  cancel-in-progress: false
+permissions:
+  contents: write
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Scan every stock every 5 minutes from 9:20 to 10:40 IST
+        env:
+          ANGEL_API_KEY: ${{ secrets.ANGEL_API_KEY }}
+          ANGEL_CLIENT_CODE: ${{ secrets.ANGEL_CLIENT_CODE }}
+          ANGEL_PIN: ${{ secrets.ANGEL_PIN }}
+          ANGEL_TOTP_SECRET: ${{ secrets.ANGEL_TOTP_SECRET }}
+        run: |
+          set +e
+          if [ "$(date -u +%u)" -ge 6 ]; then echo "Weekend: the market is closed."; exit 0; fi
+          git config user.name "github-actions"
+          git config user.email "actions@users.noreply.github.com"
+          publish() {
+            git rebase --abort 2>/dev/null
+            git add docs/data/reclaim_live.json docs/data/reclaim_ledger.json docs/data/reclaim_live_state.json
+            if ! git diff --cached --quiet; then
+              git commit -m "9:15 Reclaim live"
+              for i in 1 2 3; do git fetch -q origin main && git rebase --autostash -X theirs origin/main && git push origin HEAD:main && break; git rebase --abort 2>/dev/null; sleep 5; done
+            fi
+          }
+          python backend/reclaim_live.py scan &
+          PID=$!
+          while kill -0 $PID 2>/dev/null; do sleep 40; publish; done
+          wait $PID
+          publish
+          exit 0
