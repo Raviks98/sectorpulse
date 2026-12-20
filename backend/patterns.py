@@ -396,3 +396,30 @@ def build(frames, liquid, rs_map, grp, extra_syms, conf=None):
             if m:
                 meta[s] = m
     return dict(ver=2, rows=rows, counts=counts, meta=meta, defaults={k: c[k] for k in DEF}, names=NAMES)
+
+
+def breakouts(rows, c, frames):
+    """Fresh breakouts for the Live record: a close above a pattern's ceiling when the close before was at or under it.
+    Blue Sky is left out because its ceiling includes today's high, so a close above it cannot happen.
+    Entry is the close, the stop is the pattern's own stop, and the targets are 2 and 3 times the stop distance above the entry."""
+    S = cfg(c)
+    out = []
+    for r in rows:
+        d = frames.get(r["s"])
+        if d is None or len(d) < 2:
+            continue
+        use = {k: v for k, v in (r.get("pt") or {}).items() if k != "BS"}
+        vc = r.get("vc")
+        if vc and vc_pass(vc, r["st"], S):
+            use["VC"] = dict(ce=vc_level(vc, S), sl=vc["lo"])
+        close, prev = float(d.close.iloc[-1]), float(d.close.iloc[-2])
+        for code, x in use.items():
+            ce, sl = x.get("ce"), x.get("sl")
+            if not ce or sl is None or not 0 < sl < close:
+                continue
+            if close > ce and prev <= ce:
+                risk = close - sl
+                out.append(dict(symbol=r["s"], pat=code, bar=str(d.index[-1]), close=round(close, 2), trigger=round(float(ce), 2),
+                                stop=round(float(sl), 2), risk=round(risk / close * 100, 2), t2=round(close + 2 * risk, 2),
+                                t3=round(close + 3 * risk, 2), rs=r.get("rs"), group=r.get("g"), stage=r.get("st"), vol_x=r.get("vx")))
+    return out
