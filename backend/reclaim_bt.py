@@ -38,7 +38,7 @@ def jsave(name, obj):
 def new_state(today):
     end = today
     start = today - dt.timedelta(days=MONTHS_DAYS)
-    return dict(start=start.isoformat(), end=end.isoformat(), done=[], fails={}, nodata=[], gaps=0, created=dt.datetime.now(IST).strftime("%d %b %Y, %H:%M IST"))
+    return dict(ver=R.VERSION, start=start.isoformat(), end=end.isoformat(), done=[], fails={}, nodata=[], gaps=0, created=dt.datetime.now(IST).strftime("%d %b %Y, %H:%M IST"))
 
 
 def windows(state):
@@ -65,9 +65,9 @@ def fetch_stock(api, token, state, pacer, sleep=time.sleep):
 def write_outputs(state, packed):
     trades = [R.unpack(a) for a in packed]
     S = R.summarise(trades)
-    S.update(generated=dt.datetime.now(IST).strftime("%d %b %Y, %H:%M IST"), start=state["start"], end=state["end"],
+    S.update(ver=R.VERSION, generated=dt.datetime.now(IST).strftime("%d %b %Y, %H:%M IST"), start=state["start"], end=state["end"],
              stocks_total=state.get("total"), stocks_done=len(state["done"]), stocks_nodata=len(state["nodata"]),
-             gap_skips=state["gaps"], complete=bool(state.get("complete")), params={k: R.P[k] for k in ("rr", "min_below", "quiet_ratio", "vol_mult", "min_close_pos", "min_body", "min_price", "min_value_cr", "cost_pct")},
+             gap_skips=state["gaps"], complete=bool(state.get("complete")), params={k: R.P[k] for k in ("rr", "min_below", "quiet_ratio", "vol_mult", "min_close_pos", "min_body", "min_price", "min_value_cr", "cost_pct", "hold_low", "hold_high", "first_up")},
              rules=R.RULES)
     jsave("reclaim_bt.json", S)
     jsave("reclaim_trades.json", dict(cols=["s", "d", "sig_t", "entry", "stop", "target", "exit_t", "exit", "how", "r", "risk_pct", "vol_x"], start=state["start"], end=state["end"], trades=packed))
@@ -81,7 +81,7 @@ def run(api_factory=None, sleep=time.sleep, universe=None, today=None):
     today = today or dt.datetime.now(IST).date()
     uni = universe or D.load_universe()
     state = jload("reclaim_state.json", None)
-    if state is None or os.environ.get("RECLAIM_RESTART") == "1":
+    if state is None or state.get("ver") != R.VERSION or os.environ.get("RECLAIM_RESTART") == "1":
         state = new_state(today)
         packed = []
         liq = {}
