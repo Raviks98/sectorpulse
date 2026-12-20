@@ -230,6 +230,24 @@ def settle(entries, tf, getd, H, now):
         e["done"] = all(x[k][0] != "open" for k in "ABCDE")
 
 
+def add_patterns(entries, recs, gstat, stance, now):
+    """Chart pattern breakouts for the Live record. One record per stock, pattern and bar; a stock that still has an
+    open record for the same pattern is not logged again."""
+    seen = {e["id"] for e in entries}
+    live = {(e["s"], e["pat"]) for e in entries if not e.get("done")}
+    n = 0
+    for r in recs:
+        i = f"pat|{r['pat']}|{r['symbol']}|{r['bar']}"
+        if i in seen or (r["symbol"], r["pat"]) in live or not complete(r["bar"], "1d", now):
+            continue
+        entries.append(dict(
+            id=i, tf="1d", pat=r["pat"], s=r["symbol"], g=r.get("group"), b=r["bar"], e=r["close"], tr=r["trigger"],
+            st=r["stop"], rk=r["risk"], t2=r["t2"], t3=r["t3"], rs=r.get("rs"), fr=False, gs=(gstat or {}).get(r.get("group")),
+            ms=stance, sg=r.get("stage"), vx=r.get("vol_x"), ts=int(now.timestamp()), o="open", done=False))
+        n += 1
+    return n
+
+
 def prune(entries, now, days=60):
     cut = now.timestamp() - days * 86400
     return [e for e in entries if not (e["tf"] in ("15m", "2h") and e.get("done") and e["ts"] < cut)]
