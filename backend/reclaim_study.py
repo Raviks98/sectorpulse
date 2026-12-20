@@ -30,7 +30,7 @@ def features(sym, candles, start, p=None):
     for d in keys:
         bars = days[d]
         if d >= start and R.liquid(vals, p):
-            sig = R.day_signal(bars, p)
+            sig = R.day_signal(bars, p, prev_close)
             if sig:
                 r = R.simulate(bars, sig, p)
                 if r and r != "gap":
