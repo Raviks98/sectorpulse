@@ -942,6 +942,15 @@ def main():
                 dump("patterns.json", old)
             pr = old
         pat_want = {r["s"] for r in pr["rows"] if set(r["p"]) - {"BS"}}
+        try:
+            import ledger
+            pled = ledger.load(OUT / "pattern_ledger.json")
+            ledger.add_patterns(pled, patterns.breakouts(pr["rows"], CFG.get("patterns"), lframes), strength.get("gstatus"), stance, now)
+            ledger.settle(pled, "1d", lambda sym: prep(frames[sym]) if sym in frames else None, CFG["ledger"]["horizon"]["1d"], now)
+            ledger.save(OUT / "pattern_ledger.json", pled)
+            print("pattern ledger:", len(pled), "records")
+        except Exception as ex:
+            print("pattern ledger skipped:", ex)
         print("patterns:", {k: v for k, v in pr["counts"].items()}, "stocks tagged:", len(pr["rows"]), "meta:", len(pr.get("meta", {})))
     except Exception as ex:
         print("patterns skipped:", ex)
