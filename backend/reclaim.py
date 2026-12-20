@@ -8,12 +8,16 @@ Setup, in order, on one trading day:
      body at least half the range), its volume is at least VOL_MULT times the quiet-phase average and the biggest since the open,
      and it closes above a rising day VWAP.
   4. Only candles that start before 10:30 can trigger, and only the first close above the 9:15 high counts.
+  5. Between the 9:15 candle and the trigger no candle may trade below the 9:15 low or above the 9:15 high (wicks count), and the
+     9:15 candle must close above the previous day's close.
 Trade plan: entry at the next candle open, stop at the low of the trigger candle, target RR times the stop distance, any open trade
 is closed at the open of the 15:05 candle. Costs are charged as a flat percentage of the entry price.
 Liquidity floor: the stock's average daily traded value over the previous sessions must be at least MIN_VALUE_CR crore rupees.
 A candle is a tuple (time "YYYY-MM-DD HH:MM", open, high, low, close, volume) in IST.
 Educational use only."""
 import statistics
+
+VERSION = 2   # bumped whenever the rules change, so old history is rebuilt
 
 P = dict(
     rr=2.0,
@@ -27,6 +31,11 @@ P = dict(
     need_vwap=True,
     vwap_up=True,
     max_dip=0.0,            # 0 = off
+    hold_low=True,          # no candle before the trigger trades below the 9:15 low
+    low_tol=0.0,            # percent below the 9:15 low that is still accepted
+    hold_high=True,         # no candle before the trigger trades above the 9:15 high (wicks count)
+    high_tol=0.0,           # percent above the 9:15 high that is still accepted
+    first_up=True,          # the 9:15 candle closes above the previous day's close
     min_price=50.0,
     eod="15:05",            # first candle starting at or after this time closes any open trade at its open
     cost_pct=0.10,          # round trip, percent of the entry price
@@ -41,6 +50,8 @@ RULES = [
     "The first close above the 9:15 high triggers, if it is a strong green candle: closes in the top 30% of its range, body at least half of its range.",
     "Its volume is at least 2 times the quiet-phase average and the biggest since the open (the 9:15 candle excluded).",
     "It closes above the day VWAP, and the VWAP is higher than 3 candles earlier.",
+    "Between the 9:15 candle and the trigger, no candle trades below the 9:15 low or above the 9:15 high, wicks included.",
+    "The 9:15 candle closes above the previous day's close.",
     "Only candles starting before 10:30 can trigger. Share price at least ₹50.",
     "Average daily traded value over the previous 20 sessions at least ₹1 crore.",
     "Entry at the next candle open, stop at the trigger candle low, target 2 times the stop distance, open trades closed at the 15:05 open.",
@@ -51,13 +62,16 @@ def hm(t):
     return t[11:16]
 
 
-def day_signal(bars, p=None):
+def day_signal(bars, p=None, prev_close=None):
     """The first valid trigger of one day, or None. bars: that day's candles in time order, the first one the 9:15 candle."""
     p = {**P, **(p or {})}
     if not bars or hm(bars[0][0]) != "09:15":
         return None
     _, o0, h0, l0, c0, v0 = bars[0]
+    if p["first_up"] and (prev_close is None or c0 <= prev_close):
+        return None
     first_hi, first_vol = h0, v0
+    hi_max = h0
     q_sum, q_cnt, q_max, dip_low = 0.0, 0, 0.0, l0
     min_close = c0
     broke = False
@@ -75,6 +89,8 @@ def day_signal(bars, p=None):
         if not broke and q_cnt >= p["min_below"] and hh < p["window_end"] and hh < p["eod"]:
             q_avg = q_sum / q_cnt
             quiet_ok = q_avg <= first_vol * p["quiet_ratio"]
+            low_ok = not p["hold_low"] or dip_low >= l0 * (1 - p["low_tol"] / 100)
+            high_ok = not p["hold_high"] or hi_max <= first_hi * (1 + p["high_tol"] / 100)
             dip_ok = p["max_dip"] <= 0 or (first_hi - dip_low) / first_hi * 100 <= p["max_dip"]
             rng = h - l
             close_pos = (c - l) / rng if rng > 0 else 0.0
@@ -82,10 +98,10 @@ def day_signal(bars, p=None):
             strong = c > o and close_pos >= p["min_close_pos"] and body >= p["min_body"]
             spike = q_avg > 0 and v >= q_avg * p["vol_mult"] and (not p["need_max_vol"] or v > q_max)
             vwap_ok = (not p["need_vwap"] or c > vwap) and (not p["vwap_up"] or (len(vw) >= 4 and vwap > vw[-4]))
-            if quiet_ok and dip_ok and c > first_hi and strong and spike and vwap_ok and c >= p["min_price"]:
+            if quiet_ok and dip_ok and low_ok and high_ok and c > first_hi and strong and spike and vwap_ok and c >= p["min_price"]:
                 return dict(i=i, t=t, o=o, h=h, l=l, c=c, v=v, first_hi=first_hi, first_vol=first_vol,
                             q_avg=q_avg, vol_x=(v / q_avg if q_avg > 0 else None), vwap=vwap,
-                            low0=l0, o0=o0, c0=c0, dip_low=dip_low, min_close=min_close)
+                            low0=l0, o0=o0, c0=c0, dip_low=dip_low, min_close=min_close, hi_max=hi_max)
         min_close = min(min_close, c)
         if c > first_hi:
             broke = True
@@ -94,7 +110,27 @@ def day_signal(bars, p=None):
             q_cnt += 1
             q_max = max(q_max, v)
         dip_low = min(dip_low, l)
+        hi_max = max(hi_max, h)
     return None
+
+
+def day_dead(bars, p=None, prev_close=None):
+    """True when no trigger is possible any more today because a condition on the candles before the trigger already failed:
+    the 9:15 close is not above yesterday's close, or a candle before the first close above the 9:15 high traded outside the 9:15 range."""
+    p = {**P, **(p or {})}
+    if not bars or hm(bars[0][0]) != "09:15":
+        return False
+    _, _, h0, l0, c0, _ = bars[0]
+    if p["first_up"] and prev_close is not None and c0 <= prev_close:
+        return True
+    for b in bars[1:]:
+        if b[4] > h0:
+            return False
+        if p["hold_high"] and b[2] > h0 * (1 + p["high_tol"] / 100):
+            return True
+        if p["hold_low"] and b[3] < l0 * (1 - p["low_tol"] / 100):
+            return True
+    return False
 
 
 def broke_above(bars):
@@ -171,10 +207,11 @@ def trades_for_stock(sym, candles, start, p=None):
     days = by_day(candles)
     keys = sorted(days)
     vals, out, gaps = [], [], 0
+    prev_close = None
     for d in keys:
         bars = days[d]
         if d >= start and liquid(vals, p):
-            sig = day_signal(bars, p)
+            sig = day_signal(bars, p, prev_close)
             if sig:
                 r = simulate(bars, sig, p)
                 if r == "gap":
@@ -182,6 +219,7 @@ def trades_for_stock(sym, candles, start, p=None):
                 elif r:
                     out.append(dict(s=sym, d=d, sig_t=hm(sig["t"]), vol_x=sig["vol_x"], **r))
         vals.append(traded_value_cr(bars))
+        prev_close = bars[-1][4]
     last = vals[-p["liq_days"]:]
     return out, gaps, (sum(last) / len(last) if last else 0.0)
 
