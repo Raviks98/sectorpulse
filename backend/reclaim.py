@@ -59,6 +59,7 @@ def day_signal(bars, p=None):
     _, o0, h0, l0, c0, v0 = bars[0]
     first_hi, first_vol = h0, v0
     q_sum, q_cnt, q_max, dip_low = 0.0, 0, 0.0, l0
+    min_close = c0
     broke = False
     cum_pv = (h0 + l0 + c0) / 3 * v0
     cum_v = v0
@@ -83,7 +84,9 @@ def day_signal(bars, p=None):
             vwap_ok = (not p["need_vwap"] or c > vwap) and (not p["vwap_up"] or (len(vw) >= 4 and vwap > vw[-4]))
             if quiet_ok and dip_ok and c > first_hi and strong and spike and vwap_ok and c >= p["min_price"]:
                 return dict(i=i, t=t, o=o, h=h, l=l, c=c, v=v, first_hi=first_hi, first_vol=first_vol,
-                            q_avg=q_avg, vol_x=(v / q_avg if q_avg > 0 else None), vwap=vwap)
+                            q_avg=q_avg, vol_x=(v / q_avg if q_avg > 0 else None), vwap=vwap,
+                            low0=l0, o0=o0, c0=c0, dip_low=dip_low, min_close=min_close)
+        min_close = min(min_close, c)
         if c > first_hi:
             broke = True
         elif not broke:
