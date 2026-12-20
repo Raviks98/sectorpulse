@@ -74,7 +74,7 @@ def feed_date(snap):
 
 
 def new_state(today):
-    return dict(date=today, fh={}, consumed=[], cycles=0, fetched=0)
+    return dict(date=today, fh={}, fl={}, prev={}, consumed=[], cycles=0, fetched=0)
 
 
 def pick_candidates(snap, state, liq, p=R.P):
@@ -95,6 +95,11 @@ def pick_candidates(snap, state, liq, p=R.P):
             if ltp > fh:
                 cand.append((turn, s))
             elif ltp >= fh * (1 - WATCH_BAND / 100):
+                fl = (state.get("fl") or {}).get(s)
+                if p["hold_high"] and hi > fh * (1 + p["high_tol"] / 100):
+                    continue    # it already traded above the 9:15 high without a close above it
+                if p["hold_low"] and fl and q.get("low") and q["low"] < fl * (1 - p["low_tol"] / 100):
+                    continue    # it already traded below the 9:15 low
                 watch.append(dict(s=s, fh=fh, ltp=ltp, gap=round((fh - ltp) / fh * 100, 2)))
         elif ltp >= hi * 0.997 and s not in cons:   # no 9:15 high on record (late start): only stocks at their day high
             cand.append((turn, s))
@@ -170,6 +175,11 @@ def cycle(api, toks, st, ledger, liq, groups, now, pacer_q, pacer_c, sleep=time.
         return "closed"
     if not st["fh"] and now.strftime("%H:%M") <= "09:34":
         st["fh"] = {s: q["high"] for s, q in snap.items() if q.get("high")}
+        st["fl"] = {s: q["low"] for s, q in snap.items() if q.get("low")}
+    st.setdefault("prev", {})
+    for s_, q_ in snap.items():
+        if q_.get("prev") and s_ not in st["prev"]:
+            st["prev"][s_] = q_["prev"]
     cand, watch, ncand = pick_candidates(snap, st, liq)
     fetched, failed, newsig = 0, 0, 0
     have = {e["id"] for e in ledger}
@@ -183,9 +193,10 @@ def cycle(api, toks, st, ledger, liq, groups, now, pacer_q, pacer_c, sleep=time.
         done_bars = completed(bars, now)
         if not done_bars:
             continue
-        if R.broke_above(done_bars):
+        pc = st["prev"].get(s)
+        if R.broke_above(done_bars) or R.day_dead(done_bars, prev_close=pc):
             st["consumed"].append(s)
-        sig = R.day_signal(done_bars)
+        sig = R.day_signal(done_bars, prev_close=pc)
         if sig and f"{s}-{today}" not in have:
             ledger.append(new_entry(s, today, sig, bars, snap.get(s), now))
             newsig += 1
@@ -200,7 +211,7 @@ def cycle(api, toks, st, ledger, liq, groups, now, pacer_q, pacer_c, sleep=time.
     st["fetched"] += fetched
     write_live(st, ledger, len(snap), dict(status="scanning", universe=len(toks), quotes=len(snap), candidates=ncand, fetched=fetched, failed=failed,
                                           new_signals=newsig, cycles=st["cycles"], watching=watch, consumed=len(st["consumed"]),
-                                          note="Quotes for every stock each cycle; 5-minute candles only for stocks trading above their 9:15 high that have not yet had their first close above it."), groups)
+                                          note="Quotes for every stock each cycle; 5-minute candles only for stocks trading above their 9:15 high that have not yet had their first close above it and have not already traded outside the 9:15 range."), groups)
     return "ok"
 
 
