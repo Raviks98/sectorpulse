@@ -220,6 +220,7 @@ def settle(entries, tf, getd, H, now):
             e["done"] = x[0] != "open"
             e["lp"], e["lb"] = round(float(a["c"][-1]), 2), str(d.index[-1])  # latest finished price, for the Live record
             continue
+        e["lp"], e["lb"] = round(float(a["c"][-1]), 2), str(d.index[-1])  # latest finished price, for the Live record
         x = exits(a, int(j), e["e"], e["st"], e["t2"], e["t3"], H)
         e["o"] = x["A"][0]
         e["r"] = net(x["A"][1])
