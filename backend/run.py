@@ -702,15 +702,21 @@ def intraday():
             print("intraday charts skipped:", ex)
         try:
             ledger.add(led, tf, out[tf]["triggers"], stance, now)
+            fr2 = frames
+            if tf == "2h":  # open records of stocks that are not on the scanned list still need candles to be followed
+                import swing_live
+                gone = sorted({e["s"] for e in led if e["tf"] == "2h" and not e.get("done") and e["s"] not in frames})
+                ex2 = swing_live.extra_frames(gone, lambda sy: fetch(sy, interval="60m", period="3mo", min_len=30), now)
+                fr2 = {**frames, **ex2}
             over, before, ang_ok = {}, set(), set()
             if tf == "2h":  # Angel One candles for the few stocks with an open 2-hour trade; Yahoo stays the fallback
                 try:
                     import angel_data
                     before = {e["id"] for e in led if e["tf"] == "2h" and not e.get("done")}
-                    over, ang_ok = angel_data.overlay(frames, angel_data.want_symbols(led), now)
+                    over, ang_ok = angel_data.overlay(fr2, angel_data.want_symbols(led), now)
                 except Exception as ex:
                     print("Angel One skipped:", ex)
-            ledger.settle(led, tf, lambda sym: prep(over[sym] if sym in over else frames[sym]) if (sym in over or sym in frames) else None,
+            ledger.settle(led, tf, lambda sym: prep(over[sym] if sym in over else fr2[sym]) if (sym in over or sym in fr2) else None,
                           CFG["ledger"]["horizon"][tf], now)
             if tf == "2h" and before:
                 angel_data.mark_sources(led, before, ang_ok)
