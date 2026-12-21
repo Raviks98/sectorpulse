@@ -101,31 +101,28 @@ def half_at_one(o, h, l, c, j, entry, stop, t3, H):
 
 
 def pine(o, h, l, c, j, stop, tp, H):
-    """Swing Master exit: buy at the next bar's open, half leaves at the 2R target, the rest trails the candle low."""
+    """Swing Master live exit (version 2): buy at the close of the signal bar, the whole position leaves at the 2R target or the stop.
+    The stop counts first when one bar touches both. A bar that opens beyond a level fills at its open. Unfinished trades end at the
+    close of the last bar of the holding period."""
     last = len(c) - 1
-    if j + 1 > last:
+    if j > last:
         return "open", None, "open", 0, 0.0, 0.0
-    entry = o[j + 1]
+    entry = c[j]
     risk = entry - stop
-    if not risk > 0:  # opened at or below the stop
+    if not risk > 0:  # closed at or below the stop
         return "done", None, "skip", 0, 0.0, 0.0
     end = min(j + H, last)
-    sl, hit, r1, mfe, mae = stop, False, 0.0, 0.0, 0.0
+    mfe, mae = 0.0, 0.0
     for k in range(j + 1, end + 1):
         mfe = max(mfe, (h[k] - entry) / risk)
         mae = min(mae, (l[k] - entry) / risk)
-        if l[k] <= sl:
-            rest = (min(sl, o[k]) - entry) / risk
-            return "done", (0.5 * r1 + 0.5 * rest) if hit else rest, "target" if hit else "stop", k - j, mfe, mae
-        if not hit and h[k] >= tp:
-            r1 = (max(tp, o[k]) - entry) / risk
-            hit = True
-        if hit and l[k] > sl:
-            sl = l[k]
+        if l[k] <= stop:
+            return "done", (min(stop, o[k]) - entry) / risk, "stop", k - j, mfe, mae
+        if h[k] >= tp:
+            return "done", (max(tp, o[k]) - entry) / risk, "target", k - j, mfe, mae
     if j + H > last:
         return "open", None, "open", last - j, mfe, mae
-    rest = (c[end] - entry) / risk
-    return "done", (0.5 * r1 + 0.5 * rest) if hit else rest, "timeout", end - j, mfe, mae
+    return "done", (c[end] - entry) / risk, "timeout", end - j, mfe, mae
 
 
 def exits(a, j, entry, stop, t2, t3, H):
@@ -192,8 +189,8 @@ def settle(entries, tf, getd, H, now):
     """Follow every unfinished record of this timeframe. getd(symbol) returns prepared data or None."""
     cache = {}
     for e in entries:
-        if e["tf"] != tf or e.get("done"):
-            continue
+        if e["tf"] != tf or (e.get("done") and not (e.get("sw") and e.get("v") != 2)):
+            continue  # finished records stay as they are, except Swing Master ones saved under the older exit
         s = e["s"]
         if s not in cache:
             cache[s] = getd(s)
@@ -203,6 +200,8 @@ def settle(entries, tf, getd, H, now):
         try:
             j = d.index.get_loc(pd.Timestamp(e["b"]))
         except KeyError:
+            if e.get("done"):
+                continue
             if now.timestamp() - e["ts"] > 10 * 86400:
                 e["done"], e["o"] = True, "lost"
             continue
@@ -218,6 +217,7 @@ def settle(entries, tf, getd, H, now):
             e["mf"], e["ma"] = round(x[4], 2), round(x[5], 2)
             e["r3"] = e["rc"] = e["rd"] = e["re"] = None
             e["done"] = x[0] != "open"
+            e["v"] = 2
             e["lp"], e["lb"] = round(float(a["c"][-1]), 2), str(d.index[-1])  # latest finished price, for the Live record
             continue
         e["lp"], e["lb"] = round(float(a["c"][-1]), 2), str(d.index[-1])  # latest finished price, for the Live record
