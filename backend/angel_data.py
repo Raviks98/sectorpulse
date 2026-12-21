@@ -22,7 +22,7 @@ TOKENS = OUT / "angel_tokens.json"
 IST = dt.timezone(dt.timedelta(hours=5, minutes=30))
 SCRIP = "https://margincalculator.angelone.in/OpenAPI_File/files/OpenAPIScripMaster.json"
 SECRET_KEYS = ("ANGEL_API_KEY", "ANGEL_CLIENT_CODE", "ANGEL_PIN", "ANGEL_TOTP_SECRET")
-MAX_SYMS = 12      # stocks per scan
+MAX_SYMS = 20      # stocks per scan
 BUDGET = 150       # seconds for the whole Angel One step
 PAUSE = 2.5        # seconds between stocks: Angel One refuses fast requests
 MAX_GAP = 0.03     # skip a stock when Angel One and Yahoo closes differ by more than 3% on average (a data or split mismatch)
