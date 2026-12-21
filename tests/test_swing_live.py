@@ -122,3 +122,16 @@ def test_lab_summary_matches_the_trade_file(tmp_path):
     tp = tmp_path / "t.json"; tp.write_text(json.dumps(dict(cols=cols, user_rows=rows)))
     out = sl.lab_summary(tp, None, tmp_path / "o.json")
     assert out["rows"][0]["all"]["n"] == 12 and (tmp_path / "o.json").exists()
+
+
+def test_extra_frames_follow_open_records_outside_the_list():
+    import pandas as pd
+    import swing_live as S
+    ix = pd.date_range("2026-12-10 09:15", periods=60, freq="h", tz="Asia/Kolkata")
+    ix = ix[(ix.hour >= 9) & (ix.hour <= 15)]
+    x = pd.DataFrame(dict(open=100.0, high=101.0, low=99.0, close=100.0, volume=1000.0), index=ix)
+    now = pd.Timestamp("2026-12-21 12:40", tz="Asia/Kolkata")
+    out = S.extra_frames(["ZZZ", "NONE"], lambda syms: {"ZZZ": x}, now)
+    assert list(out) == ["ZZZ"] and len(out["ZZZ"]) > 0 and list(out["ZZZ"].columns) == ["open", "high", "low", "close", "volume"]
+    assert S.extra_frames([], lambda syms: 1 / 0, now) == {}
+    assert S.extra_frames(["ZZZ"], lambda syms: 1 / 0, now) == {}
