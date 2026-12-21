@@ -4,7 +4,7 @@ The rules are the ones in the Swing Master script (the settings used in the test
   breakout above the highest high of the last 20 bars, bullish body of at least 70% of the bar, fast average above a rising
   slow average, volume 2x or more normal in 2 of the last 3 bars, at least 8% clear space above, Nifty 500 above its
   21 average, the 9:15 bar skipped.
-  Entry at the next bar's open. Stop = the lower of the signal bar's low and the one before. Target = signal close + 2 x risk.
+  Live record: entry at the close of the signal bar, the whole position leaves at the 2R target or the stop. Stop = the lower of the signal bar's low and the one before. Target = signal close + 2 x risk.
 Only the stocks in config/swing2h_list.json are scanned.
 Educational use only. Past results do not promise future results.
 """
