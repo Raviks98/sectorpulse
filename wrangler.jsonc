@@ -5,6 +5,7 @@
   "workers_dev": true,
   "preview_urls": false,
   "keep_vars": true,
+  "triggers": { "crons": ["35 3 * * 1-5", "42 3 * * 1-5", "15 9 * * 1-5"] },
   "assets": {
     "directory": "./docs",
     "binding": "ASSETS",
