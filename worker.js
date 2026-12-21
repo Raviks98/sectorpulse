@@ -24,7 +24,49 @@ function askForLogin() {
   });
 }
 
+// Scheduled starts for the data workflows. GitHub's own scheduler can start runs hours late when it is busy,
+// so these Cloudflare cron triggers ask GitHub to start them on time. The token is the Worker secret GH_DISPATCH_TOKEN
+// (fine-grained, this repository only, Actions: read and write). Times are UTC, weekdays only.
+const REPO = "Raviks98/sectorpulse";
+const JOBS = {
+  "35 3 * * 1-5": ["market-loop.yml"],   // 09:05 IST: scans every 5 minutes until the close
+  "42 3 * * 1-5": ["reclaim-live.yml"],  // 09:12 IST: 9:15 Reclaim live scan
+  "15 9 * * 1-5": ["market-loop.yml"],   // 14:45 IST: picks up when the first loop reaches its time limit
+};
+
+async function dispatch(file, env) {
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    try {
+      const r = await fetch(`https://api.github.com/repos/${REPO}/actions/workflows/${file}/dispatches`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${env.GH_DISPATCH_TOKEN}`,
+          Accept: "application/vnd.github+json",
+          "User-Agent": "sectorpulse-cron",
+          "X-GitHub-Api-Version": "2022-11-28",
+        },
+        body: JSON.stringify({ ref: "main" }),
+      });
+      console.log("dispatch", file, "status", r.status, "attempt", attempt);
+      if (r.status === 204) return true;
+      if (r.status === 401 || r.status === 403 || r.status === 404) return false;
+    } catch (e) {
+      console.log("dispatch", file, "error", String(e));
+    }
+    await new Promise((res) => setTimeout(res, 3000 * attempt));
+  }
+  return false;
+}
+
 export default {
+  async scheduled(event, env, ctx) {
+    if (!env.GH_DISPATCH_TOKEN) {
+      console.log("GH_DISPATCH_TOKEN is not set, nothing started");
+      return;
+    }
+    ctx.waitUntil(Promise.all((JOBS[event.cron] || []).map((f) => dispatch(f, env))));
+  },
+
   async fetch(request, env) {
     if (!env.SITE_USER || !env.SITE_PASS) {
       return new Response("Site is closed", { status: 503, headers: { "Cache-Control": "no-store" } });
