@@ -181,7 +181,7 @@ def add(entries, tf, recs, stance, now):
             id=i, tf=tf, s=r["symbol"], g=r.get("group"), b=r["bar"], e=r["close"], tr=r["trigger"],
             st=r["stop"], rk=r["risk"], t2=r["t2"], t3=r["t3"], rs=r.get("rs"), fr=bool(r.get("front")),
             gs=r.get("gstatus"), ms=stance, pr=r.get("pressure"), cp=bool(r.get("compressed")),
-            qv=bool(r.get("quiet")), vx=r.get("vol_x"), ts=int(now.timestamp()), o="open", done=False))
+            qv=bool(r.get("quiet")), vx=r.get("vol_x"), wk=r.get("wick"), gp=r.get("gap"), ts=int(now.timestamp()), o="open", done=False))
         if r.get("swing"):
             entries[-1]["sw"] = True  # followed with the Swing Master exit
         n += 1
