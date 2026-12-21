@@ -75,23 +75,42 @@ def test_signal_record_follows_the_pine_levels():
     assert not trig2 and len(live2) == 1 and live2[0]["age"] >= 1
 
 
-def test_swing_exit_half_at_target_rest_trails():
+def test_swing_exit_full_at_target_or_stop():
     import ledger
     n = 10
     o = np.full(n, 100.0); c = o.copy(); h = np.full(n, 101.0); l = np.full(n, 99.0)
-    # signal bar 0, stop 95, target 110 (signal close 100, risk 5). Entry is bar 1's open (100).
-    h[2] = 111.0; l[2] = 100.5       # target reached; the trail moves to this bar's low, 100.5
-    l[3] = 100.6; h[3] = 112.0       # trail rises to 100.6
-    l[4] = 100.0                      # stopped at the trail 100.6
+    # signal bar 0 closes at 100 (the entry), stop 95, target 110
+    h[2] = 111.0                      # the target is reached on bar 2: the whole position leaves at 110
     st, r, how, bars, *_ = ledger.pine(o, h, l, c, 0, 95.0, 110.0, 20)
-    assert st == "done" and how == "target" and bars == 4
-    assert abs(r - 1.0) < 1e-9  # the bar opens at 100, under the 100.6 trail, so the runner fills at the open: 0.5 x 2R + 0.5 x 0R
+    assert st == "done" and how == "target" and bars == 2 and abs(r - 2.0) < 1e-9
     # straight to the stop
     l2 = np.full(n, 99.0); l2[1] = 94.0
     assert ledger.pine(o, h, l2, c, 0, 95.0, 110.0, 20)[:3] == ("done", -1.0, "stop")
-    # opens at or below the stop: skipped
-    o3 = o.copy(); o3[1] = 94.0
-    assert ledger.pine(o3, h, l, c, 0, 95.0, 110.0, 20)[2] == "skip"
+    # one bar touches both: the stop counts first
+    h4 = h.copy(); h4[1] = 111.0
+    assert ledger.pine(o, h4, l2, c, 0, 95.0, 110.0, 20)[2] == "stop"
+    # a gap above the target fills at the open
+    o5 = o.copy(); o5[3] = 112.0
+    h5 = np.full(n, 101.0); h5[3] = 113.0
+    assert abs(ledger.pine(o5, h5, l, c, 0, 95.0, 110.0, 20)[1] - 2.4) < 1e-9
+    # closed at or below the stop: skipped
+    c3 = c.copy(); c3[0] = 94.0
+    assert ledger.pine(o, h, l, c3, 0, 95.0, 110.0, 20)[2] == "skip"
+
+
+def test_older_swing_records_are_recalculated_once():
+    import pandas as pd
+    import ledger
+    idx = pd.date_range("2026-12-15 09:15", periods=10, freq="h")
+    d = pd.DataFrame(dict(open=100.0, high=101.0, low=99.0, close=100.0, volume=1.0), index=idx)
+    d.loc[idx[2], "high"] = 111.0
+    e = dict(id="x", tf="2h", s="AAA", b=str(idx[0]), e=100.0, st=95.0, t2=110.0, ts=0, o="target", done=True, sw=True, r=1.43)
+    ledger.settle([e], "2h", lambda s: d.assign(e9=1.0, e21=1.0), 20, pd.Timestamp("2026-12-16"))
+    assert e["v"] == 2 and e["o"] == "target" and abs(e["r"] - 2.0) < 1e-9
+    # a record whose bar is no longer in the data is left alone
+    f = dict(e, v=1, b="2020-01-01 09:15:00", r=1.43)
+    ledger.settle([f], "2h", lambda s: d.assign(e9=1.0, e21=1.0), 20, pd.Timestamp("2026-12-30"))
+    assert f["o"] == "target" and f["r"] == 1.43
 
 
 def test_lab_summary_matches_the_trade_file(tmp_path):
