@@ -534,7 +534,7 @@ function ago(ms){if(!ms)return"-";const m=Math.max(0,Math.round((Date.now()-ms)/
 function mkt(){const n=new Date(Date.now()+19800000),d=n.getUTCDay(),m=n.getUTCHours()*60+n.getUTCMinutes();return d>0&&d<6&&m>=555&&m<=930}
 function clock(){if(!D)return;const live=mkt(),a=stamp(I)||stamp(D.status),age=(Date.now()-a)/60000;
 const cl=!live?"o":age<30?"":age<90?"w":"b";
-const late=live&&age>30?' · <b style="color:var(--dn,#c0392b)">newest scan is running late</b>':"",chk=lastCheck?" · page checked "+new Date(lastCheck+19800000).toISOString().slice(11,16):"";
+const nm=new Date(Date.now()+19800000),late=live&&age>30&&nm.getUTCHours()*60+nm.getUTCMinutes()>=585?' · <b style="color:var(--dn,#c0392b)">newest scan is running late</b>':"",chk=lastCheck?" · page checked "+new Date(lastCheck+19800000).toISOString().slice(11,16):"";
 $("#stat").innerHTML=`<span class="dot ${cl}"></span><b>${live?"Market open":"Market closed"}</b> · Daily scan ${esc(D.status.generated)} (${ago(stamp(D.status))}) · ${I?`Intraday ${esc(I.generated)} (${ago(stamp(I))})`:"Intraday not run yet"} · ${D.status.symbols} stocks${late}${chk}`}
 setInterval(clock,20000);
 /* cards */
