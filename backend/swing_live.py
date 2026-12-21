@@ -124,6 +124,28 @@ def scan(hourly, idx_hourly, now, listed=None, m15=None, dv=None):
     return trig, live, frames
 
 
+def extra_frames(syms, fetcher, now):
+    """2-hour bars, in the same shape as the scan's frames, for stocks that have an unfinished 2-hour record but are not on the scanned list.
+    Without them such a record is never followed and stays open after its target or stop has been reached."""
+    out = {}
+    if not syms:
+        return out
+    try:
+        hourly = fetcher(list(syms))
+    except Exception as ex:
+        print("2h: candles for open records outside the list skipped:", ex)
+        return out
+    for s, x in hourly.items():
+        try:
+            d = sw.to_2h(drop_forming(x, now), False)
+            d = d[(d["high"] > 0) & (d["volume"] >= 0)].dropna(subset=["close"])
+            if len(d):
+                out[s] = d
+        except Exception as ex:
+            print("2h: extra candles skipped", s, ex)
+    return out
+
+
 def _stats(r):
     r = np.asarray(r, float)
     if not len(r):
