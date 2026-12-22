@@ -5,7 +5,9 @@ Rule (all numbers fixed from the training days; nothing here is tuned on live da
   2. At 10:15, a liquid stock (20-day average traded value >= 20 crore, price >= 50) is down at least 1.0 "unit" since the open.
      One unit = the stock's usual daily high-to-low range (20-day average).
   3. Paper buy at the open of the 10:15 bar, paper sell at the open of the 15:15 bar. Up to 10 stocks a day, the biggest fall first, 20,000 each.
-Run from the Market loop every 15 minutes. It does the work that fits the clock: a morning regime reading, the 10:15 entries, the 15:15 exits.
+Run from the Market loop every 5 minutes. It does the work that fits the clock: a morning regime reading, the 15:15 exits, and the entries if nobody made them yet.
+The 10:15 decision itself is normally made by the 9:15 Reclaim scan (reclaim_live.reversal_check), which is logged in to Angel One: "python backend/reversal.py prep"
+works out the regime and each stock's usual range before the open, so at 10:15 only live prices are needed. If that did not happen, the Market loop decides from Yahoo bars at 10:20.
 Data: Yahoo 5-minute bars (they can be late or have holes; the log says when an entry or exit used a later bar).
 Educational use only. Nothing here places an order. Past results do not promise future results.
 """
@@ -13,6 +15,7 @@ import datetime as dt
 import json
 import math
 import pathlib
+import subprocess
 import sys
 
 import numpy as np
@@ -20,6 +23,7 @@ import pandas as pd
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 OUT = ROOT / "docs" / "data" / "reversal.json"
+PREP = ROOT / ".cache" / "reversal_prep.json"      # working file of one run, never published
 LIST = ROOT / "config" / "abcd_list.json"
 IST = dt.timezone(dt.timedelta(hours=5, minutes=30))
 NB, DECISION, EXIT_BAR = 75, 12, 72
@@ -199,12 +203,14 @@ def settle(st, now, frames):
             t["last"] = round(float(f["close"].iloc[-1]), 2)
 
 
-def step(st, now, frames):
-    """Pure bookkeeping given the clock and 5-minute bars. Returns True when the state changed."""
+def step(st, now, frames, given=None):
+    """Pure bookkeeping given the clock and 5-minute bars. Returns True when the state changed.
+    given: a ready (regime, rows) pair made from live quotes at 10:15, used in place of the bars."""
     today = now.date()
     iso = today.isoformat()
     mins = hm(now)
-    reg, rows = analyse(frames, today)
+    reg, rows = given or analyse(frames, today)
+    after = 10 * 60 + 15 if given else ENTRY_AFTER[0] * 60 + ENTRY_AFTER[1]
     td = st.get("today")
     if not td or td.get("date") != iso:
         td = st["today"] = dict(date=iso, status="waiting", regime=None, qualifiers=[], taken=[])
@@ -215,7 +221,7 @@ def step(st, now, frames):
         td["why"] = reg.get("why")
         return True
     # 10:15 entries
-    if mins >= ENTRY_AFTER[0] * 60 + ENTRY_AFTER[1] and td["status"] in ("waiting", "no_data") and not any(d["date"] == iso for d in st["days"]):
+    if mins >= after and td["status"] in ("waiting", "no_data") and not any(d["date"] == iso for d in st["days"]):
         cand = sorted((r for r in rows if "z" in r and r["z"] <= Z_CUT), key=lambda r: r["z"])
         td["qualifiers"] = [dict(symbol=r["symbol"], z=round(r["z"], 2), fall_pct=round(r["ret"] * 100, 2), price=round(r["oj"], 2), taken=False) for r in cand[:40]]
         td["n_qualify"] = len(cand)
@@ -239,6 +245,8 @@ def step(st, now, frames):
                 st["open"].append(dict(symbol=r["symbol"], date=iso, entry=round(r["oj"], 2), qty=qty, z=round(r["z"], 2), fall_pct=round(r["ret"] * 100, 2)))
             td["taken"] = [t["symbol"] for t in st["open"] if t["date"] == iso]
             st["days"].append(dict(date=iso, regime_on=True, trend5_pct=reg["trend5_pct"], trades=len(td["taken"]), n_qualify=len(cand)))
+    if given and td["status"] in ("entered", "regime_off"):
+        td["source"], td["seen"] = "Angel One", now.strftime("%H:%M:%S")
     settle(st, now, frames)
     if st["today"]["date"] == iso and st["today"]["status"] == "entered" and not st["open"]:
         st["today"]["status"] = "closed"
@@ -248,13 +256,100 @@ def step(st, now, frames):
     return True
 
 
+def prepare(frames, today):
+    """What the 10:15 check needs that does not change after yesterday's close: the regime and each liquid stock's usual daily range."""
+    today_free = {s: f[_days(f) < pd.Timestamp(today)] for s, f in frames.items() if f is not None and len(f)}
+    reg, rows = analyse(today_free, today)
+    return dict(date=today.isoformat(), regime=reg, stocks={r["symbol"]: round(r["dvol"], 6) for r in rows})
+
+
+def _days(f):
+    idx = f.index
+    if idx.tz is not None:
+        idx = idx.tz_convert("Asia/Kolkata").tz_localize(None)
+    return idx.normalize()
+
+
+def load_prep(today):
+    try:
+        p = json.loads(PREP.read_text())
+    except Exception:
+        return None
+    return p if p.get("date") == today.isoformat() and (p.get("regime") or {}).get("ok") and len(p.get("stocks") or {}) >= 100 else None
+
+
+def rows_from_quotes(prep, snap):
+    """Quotes at 10:15 -> the same rows analyse() gives: fall since the open, in units of the stock's usual range."""
+    rows = []
+    for s, unit in prep["stocks"].items():
+        q = snap.get(s) or {}
+        o, ltp = q.get("open"), q.get("ltp")
+        if not o or not ltp or o < MIN_PRICE or not unit:
+            continue
+        ret = ltp / o - 1
+        rows.append(dict(symbol=s, open=float(o), oj=float(ltp), ret=ret, z=ret / unit))
+    return rows
+
+
+def enter_from_quotes(prep, snap, now):
+    """The 10:15 decision from live quotes, saved to the same file the Market loop uses. True when it was made here."""
+    rows = rows_from_quotes(prep, snap)
+    if len(rows) < 0.6 * len(prep["stocks"]):
+        print("reversal: only", len(rows), "of", len(prep["stocks"]), "prices, left to the Market loop")
+        return False
+    st = newest(load(), published(), now) or blank()
+    if any(d["date"] == now.date().isoformat() for d in st["days"]):
+        return False
+    st.setdefault("rule", blank()["rule"])
+    st["backtest"] = BACKTEST
+    step(st, now, {}, given=(prep["regime"], rows))
+    st["generated"] = now.strftime("%d %b %Y, %H:%M IST")
+    OUT.write_text(json.dumps(st, separators=(",", ":"), default=float))
+    return True
+
+
+def published():
+    """The state as it is on GitHub now, because two workflows write this file. None when it cannot be read."""
+    try:
+        subprocess.run(["git", "fetch", "-q", "origin", "main"], cwd=ROOT, check=True, timeout=30, capture_output=True)
+        r = subprocess.run(["git", "show", "FETCH_HEAD:docs/data/reversal.json"], cwd=ROOT, check=True, timeout=30, capture_output=True)
+        return json.loads(r.stdout)
+    except Exception:
+        return None
+
+
+def newest(mine, other, now):
+    """The copy that already holds today's decision wins; then the one with a reading for today; otherwise the local one."""
+    iso = now.date().isoformat()
+
+    def rank(s):
+        if not s:
+            return -1
+        return 2 * any(d["date"] == iso for d in s.get("days", [])) + ((s.get("today") or {}).get("date") == iso)
+    return other if rank(other) > rank(mine) else mine
+
+
+def prep_main():
+    now = dt.datetime.now(IST)
+    if now.weekday() >= 5 or hm(now) >= 10 * 60 + 15:
+        print("reversal: nothing to prepare now")
+        return
+    p = prepare(fetch_frames(json.loads(LIST.read_text())["symbols"]), now.date())
+    PREP.parent.mkdir(parents=True, exist_ok=True)
+    PREP.write_text(json.dumps(p, default=float))
+    print("reversal: prepared", len(p["stocks"]), "stocks, regime", p["regime"])
+
+
 def main():
     now = dt.datetime.now(IST)
     if now.weekday() >= 5:
         print("weekend")
         return
     mins = hm(now)
-    st = load() or blank()
+    st = load()
+    if ENTRY_AFTER[0] * 60 + ENTRY_AFTER[1] <= mins and not any(d["date"] == now.date().isoformat() for d in (st or {}).get("days", [])):
+        st = newest(st, published(), now)      # the 10:15 check may have been made by the other workflow
+    st = st or blank()
     st.setdefault("rule", blank()["rule"])
     st["backtest"] = BACKTEST
     iso = now.date().isoformat()
@@ -289,4 +384,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    prep_main() if sys.argv[1:] == ["prep"] else main()

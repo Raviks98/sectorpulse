@@ -72,10 +72,11 @@ def norm(row):
     return (t[:10] + " " + t[11:16], float(row[1]), float(row[2]), float(row[3]), float(row[4]), float(row[5]))
 
 
-def candles5(api, token, frm, to, pacer, sleep=time.sleep):
-    """Five-minute candles for one stock. An empty list means Angel One had none for that range; a failure raises."""
+def candles5(api, token, frm, to, pacer, sleep=time.sleep, waits=(0, 3, 8, 20)):
+    """Five-minute candles for one stock. An empty list means Angel One had none for that range; a failure raises.
+    waits: seconds before each try. The live scan passes a short list so one refused stock cannot hold up the round."""
     last = "no answer"
-    for wait in (0, 3, 8, 20):
+    for wait in waits:
         sleep(wait)
         pacer.wait()
         try:

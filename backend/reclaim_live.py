@@ -8,7 +8,9 @@ Modes (python backend/reclaim_live.py <mode>):
 
 A cycle: (1) one quote per stock, fifty per request, (2) the first quote of the morning gives each stock's 9:15 high,
 (3) stocks trading above that high that have not yet had their first close above it get their 5-minute candles and the rules are run,
-(4) stocks still just below the high are listed as Watching. Files (docs/data): reclaim_live.json (the page), reclaim_ledger.json (Live record),
+(4) stocks still just below the high are listed as Watching. To keep a cycle inside five minutes, only stocks that can still qualify are asked for
+(see can_qualify and mark_dead), no candles are fetched before the first possible trigger, and candle fetching stops after CYCLE_BUDGET seconds.
+At 10:15 the same loop also runs the Intraday Reversal check (reversal_check), because it already holds an Angel One login. Files (docs/data): reclaim_live.json (the page), reclaim_ledger.json (Live record),
 reclaim_live_state.json (the scan's memory for the day)."""
 import datetime as dt
 import json
@@ -20,6 +22,7 @@ import time
 import angel_data as A
 import reclaim as R
 import reclaim_data as D
+import reversal as V
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 OUT = ROOT / "docs" / "data"
@@ -29,6 +32,11 @@ WATCH_BAND = 1.5     # percent below the 9:15 high that counts as Watching
 WATCH_MAX = 60
 SCAN_END = "10:40"
 FIRST_CYCLE = "09:20"
+FIRST_TRIGGER = "09:35"   # the 9:15 candle and at least three quiet ones come first, so no earlier candle can trigger
+CYCLE_BUDGET = 150        # seconds; stocks not reached in this time are fetched in the next cycle
+LIVE_WAITS = (0, 2, 5)    # short retries: a refused stock is tried again next cycle anyway
+REVERSAL_AT = (10, 15, 2)
+REVERSAL_LATEST = "10:20"   # later than this the Market loop's own check takes over
 
 
 def jload(name, default):
@@ -77,6 +85,48 @@ def new_state(today):
     return dict(date=today, fh={}, fl={}, prev={}, consumed=[], cycles=0, fetched=0)
 
 
+def first_trigger_done(p=R.P):
+    """Clock time at which the first candle that can trigger has finished."""
+    t = dt.datetime.strptime(FIRST_TRIGGER, "%H:%M") + dt.timedelta(minutes=5)
+    return t.strftime("%H:%M")
+
+
+def can_qualify(s, state, p=R.P):
+    """False when a break of the 9:15 high can no longer pass the entry filters: the share is too cheap or its 9:15 high is already too far
+    above the previous close. A small margin is left because the entry is the next open and not the high itself."""
+    fh, pv = state["fh"].get(s), (state.get("prev") or {}).get(s)
+    if not fh:
+        return True
+    if fh < p["min_entry"] * 0.97:
+        return False
+    return not (pv and (fh / pv - 1) * 100 >= p["up_max"] + 0.2)
+
+
+def mark_dead(snap, state, hm, p=R.P):
+    """Stocks whose day is over by the quotes alone, without asking for candles: outside the 9:15 range before any candle could trigger,
+    or under the 9:15 low while still below the high."""
+    cons = set(state["consumed"])
+    n = 0
+    for s, q in snap.items():
+        fh, fl = state["fh"].get(s), (state.get("fl") or {}).get(s)
+        if s in cons or not fh:
+            continue
+        above = p["hold_high"] and q.get("high") and q["high"] > fh * (1 + p["high_tol"] / 100)
+        below = p["hold_low"] and fl and q.get("low") and q["low"] < fl * (1 - p["low_tol"] / 100)
+        if (hm < FIRST_TRIGGER and (above or below)) or (below and q.get("ltp") and q["ltp"] <= fh):
+            state["consumed"].append(s)
+            n += 1
+    return n
+
+
+def still_needed(toks, state):
+    """The stocks whose quotes the next cycle needs."""
+    if not state["fh"]:
+        return toks
+    cons = set(state["consumed"])
+    return {s: t for s, t in toks.items() if s not in cons and can_qualify(s, state)}
+
+
 def pick_candidates(snap, state, liq, p=R.P):
     """Stocks to fetch candles for, and the Watching list. Both come from the quotes only."""
     cons = set(state["consumed"])
@@ -90,7 +140,7 @@ def pick_candidates(snap, state, liq, p=R.P):
         fh = state["fh"].get(s)
         turn = ltp * vol
         if fh:
-            if s in cons:
+            if s in cons or not can_qualify(s, state, p):
                 continue
             if ltp > fh:
                 cand.append((turn, s))
@@ -167,11 +217,13 @@ def write_live(st, ledger, snap_n, extra, groups):
     jsave("reclaim_live_state.json", st)
 
 
-def cycle(api, toks, st, ledger, liq, groups, now, pacer_q, pacer_c, sleep=time.sleep):
+def cycle(api, toks, st, ledger, liq, groups, now, pacer_q, pacer_c, sleep=time.sleep, tick=time.monotonic):
     today = now.strftime("%Y-%m-%d")
-    snap = D.snapshot(api, toks, pacer_q, sleep=sleep)
-    if len(snap) < len(toks) * 0.5:
-        raise RuntimeError(f"only {len(snap)} of {len(toks)} quotes came back")
+    t0 = tick()
+    need = still_needed(toks, st)
+    snap = D.snapshot(api, need, pacer_q, sleep=sleep)
+    if len(snap) < len(need) * 0.5:
+        raise RuntimeError(f"only {len(snap)} of {len(need)} quotes came back")
     fd = feed_date(snap)
     if fd and fd.isoformat() != today:
         write_live(st, ledger, len(snap), dict(status="closed", note="No trading today: the quotes are from " + fd.isoformat() + ".", universe=len(toks), quotes=len(snap), watching=[]), groups)
@@ -183,14 +235,22 @@ def cycle(api, toks, st, ledger, liq, groups, now, pacer_q, pacer_c, sleep=time.
     for s_, q_ in snap.items():
         if q_.get("prev") and s_ not in st["prev"]:
             st["prev"][s_] = q_["prev"]
+    mark_dead(snap, st, now.strftime("%H:%M"))
     cand, watch, ncand = pick_candidates(snap, st, liq)
-    fetched, failed, newsig = 0, 0, 0
+    if now.strftime("%H:%M") < first_trigger_done():
+        cand = []      # no candle that could trigger has finished yet
+    fetched, failed, newsig, left, errs = 0, 0, 0, 0, {}
     have = {e["id"] for e in ledger}
-    for s in cand:
+    for k, s in enumerate(cand):
+        if tick() - t0 > CYCLE_BUDGET:
+            left = len(cand) - k
+            break
         try:
-            bars = D.candles5(api, toks[s], today + " 09:15", now.strftime("%Y-%m-%d %H:%M"), pacer_c, sleep=sleep)
+            bars = D.candles5(api, toks[s], today + " 09:15", now.strftime("%Y-%m-%d %H:%M"), pacer_c, sleep=sleep, waits=LIVE_WAITS)
         except Exception as ex:
             failed += 1
+            why = A.scrub(ex)[:60]
+            errs[why] = errs.get(why, 0) + 1
             continue
         fetched += 1
         done_bars = completed(bars, now)
@@ -208,21 +268,37 @@ def cycle(api, toks, st, ledger, liq, groups, now, pacer_q, pacer_c, sleep=time.
     # follow today's open entries
     for e in [x for x in ledger if x["d"] == today and not x["done"]]:
         try:
-            bars = D.candles5(api, toks[e["s"]], today + " 09:15", now.strftime("%Y-%m-%d %H:%M"), pacer_c, sleep=sleep)
+            bars = D.candles5(api, toks[e["s"]], today + " 09:15", now.strftime("%Y-%m-%d %H:%M"), pacer_c, sleep=sleep, waits=LIVE_WAITS)
             settle(e, bars, now, False)
         except Exception:
             pass
     st["cycles"] += 1
     st["fetched"] += fetched
+    st.setdefault("log", []).append(dict(at=now.strftime("%H:%M:%S"), took=round(tick() - t0), quotes=len(snap), fetched=fetched, failed=failed, left=left, new=newsig, errs=errs))
     write_live(st, ledger, len(snap), dict(status="scanning", universe=len(toks), quotes=len(snap), candidates=ncand, fetched=fetched, failed=failed,
                                           new_signals=newsig, cycles=st["cycles"], watching=watch, consumed=len(st["consumed"]),
-                                          note="Quotes for every stock each cycle; 5-minute candles only for stocks trading above their 9:15 high that have not yet had their first close above it and have not already traded outside the 9:15 range."), groups)
+                                          note="Quotes for every stock in the first cycle, then only for those that can still qualify; 5-minute candles only for stocks trading above their 9:15 high that have not yet had their first close above it and have not already traded outside the 9:15 range."), groups)
     return "ok"
 
 
 def universe_tokens(liq):
     uni = D.load_universe()
     return {s: t for s, t in uni.items() if not (s in liq and liq[s] < R.P["min_value_cr"])}
+
+
+def reversal_check(api, now, sleep=time.sleep, clock=now_ist):
+    """The 10:15 Intraday Reversal decision on Angel One prices. Any problem leaves it to the Market loop's own check a few minutes later."""
+    prep = V.load_prep(now.date())
+    if not prep:
+        print("reversal: no prepared stock list, left to the Market loop")
+        return False
+    uni = D.load_universe()
+    toks = {s: uni[s] for s in prep["stocks"] if s in uni}
+    snap = D.snapshot(api, toks, D.Pacer(base=1.1, sleep=sleep), sleep=sleep)
+    fd = feed_date(snap)
+    if fd and fd != now.date():
+        return False
+    return V.enter_from_quotes(prep, snap, clock())
 
 
 def scan(api_factory=None, sleep=time.sleep, clock=now_ist):
@@ -233,7 +309,7 @@ def scan(api_factory=None, sleep=time.sleep, clock=now_ist):
     toks = universe_tokens(liq)
     groups = jload("groups_cache.json", {})
     api = (api_factory or A.login)()
-    pq, pc = D.Pacer(base=1.1, sleep=sleep), D.Pacer(base=0.4, sleep=sleep)
+    pq, pc = D.Pacer(base=1.1, sleep=sleep), D.Pacer(base=0.4, top=1.5, sleep=sleep)
     now = clock()
     today = now.strftime("%Y-%m-%d")
     st = jload("reclaim_live_state.json", None)
@@ -241,8 +317,18 @@ def scan(api_factory=None, sleep=time.sleep, clock=now_ist):
         st = new_state(today)
     ledger = jload("reclaim_ledger.json", [])
     errors = 0
+    rev_at = now.replace(hour=REVERSAL_AT[0], minute=REVERSAL_AT[1], second=REVERSAL_AT[2], microsecond=0)
+    rev_done = False
     while True:
         now = clock()
+        if not rev_done and now >= rev_at:
+            rev_done = True
+            if now.strftime("%H:%M") < REVERSAL_LATEST:
+                try:
+                    print("reversal check:", reversal_check(api, now, sleep=sleep, clock=clock))
+                except Exception as e:
+                    print("reversal check failed:", A.scrub(e))
+                now = clock()
         hm = now.strftime("%H:%M")
         if hm >= SCAN_END:
             break
@@ -265,9 +351,12 @@ def scan(api_factory=None, sleep=time.sleep, clock=now_ist):
                     errors = 0
                 except Exception as e2:
                     print("login failed:", A.scrub(e2))
-        now = clock()
-        nxt = (now.replace(second=20, microsecond=0) + dt.timedelta(minutes=5 - now.minute % 5))
-        sleep(max(5, (nxt - now).total_seconds()))
+        began, now = now, clock()
+        nxt = began.replace(minute=began.minute // 5 * 5, second=20, microsecond=0) + dt.timedelta(minutes=5)
+        nxt = max(nxt, now)      # a cycle that overran is followed by the next one straight away
+        if not rev_done and now < rev_at < nxt:
+            nxt = rev_at
+        sleep(max(1 if nxt == rev_at else 5, (nxt - now).total_seconds()))
     st_live = jload("reclaim_live.json", {})
     st_live.update(status="done", note="The morning scan has finished. Open trades are followed until 15:05.")
     jsave("reclaim_live.json", st_live)
