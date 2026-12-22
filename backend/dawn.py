@@ -153,3 +153,21 @@ def from_quotes(nxt, snap, now):
         out["trades"].append(dict(symbol=x["symbol"], group=x.get("group", ""), date=out["date"], limit=x["limit"], entry=round(o, 2), target=x["close"], exit=round(p, 2), qty=qty, gap=round((o / x["close"] - 1) * 100, 2),
                                   reason="target" if hit else "open", pct=round(net * 100, 2), pnl=round(net * qty * o, 2), rs=x.get("rs")))
     return dict(out, status="live")
+
+
+def expected(nxt, first, last, now):
+    """While the auction still takes orders: which stocks would be bought at the prices shown so far. first, last: {symbol: quote} from before and from now.
+    Only a stock whose opening price has moved since the first look counts, because the feed can still be showing yesterday's opening price."""
+    got, seen = [], 0
+    for x in nxt["list"]:
+        a, b = first.get(x["symbol"]) or {}, last.get(x["symbol"]) or {}
+        o = float(b.get("open") or 0)
+        if o <= 0 or o == float(a.get("open") or 0) or not 0.65 < o / x["close"] < 1.35:
+            continue
+        seen += 1
+        depth = (1 - o / x["close"]) / (1 - x["limit"] / x["close"])
+        if depth >= 1 and PER // o >= 1:
+            got.append(dict(symbol=x["symbol"], group=x.get("group", ""), expect=round(o, 2), limit=x["limit"], target=x["close"], gap=round((o / x["close"] - 1) * 100, 2), depth=round(depth, 2), qty=int(PER // x["limit"])))
+    got.sort(key=lambda g: (-g["depth"], g["symbol"]))
+    return dict(date=now.date().isoformat(), generated=now.strftime("%d %b %Y, %H:%M IST"), clock=now.strftime("%H:%M:%S"), ts=int(now.timestamp()), on=True, after=nxt.get("after"), status="expected",
+                listed=len(nxt["list"]), moving=seen, under=len(got), picks=got[:SLOTS], next_five=got[SLOTS:2 * SLOTS])

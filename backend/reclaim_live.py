@@ -36,6 +36,7 @@ FIRST_CYCLE = "09:20"
 FIRST_TRIGGER = "09:35"   # the 9:15 candle and at least three quiet ones come first, so no earlier candle can trigger
 CYCLE_BUDGET = 150        # seconds; stocks not reached in this time are fetched in the next cycle
 LIVE_WAITS = (0, 2, 5)    # short retries: a refused stock is tried again next cycle anyway
+PREOPEN_END = "09:12"
 DAWN_AT = (9, 15, 8)       # the opening prices are fixed by now
 REVERSAL_AT = (10, 15, 2)
 REVERSAL_LATEST = "10:20"   # later than this the Market loop's own check takes over
@@ -303,6 +304,41 @@ def reversal_check(api, now, sleep=time.sleep, clock=now_ist):
     return V.enter_from_quotes(prep, snap, clock())
 
 
+def preopen(api, sleep=time.sleep, clock=now_ist):
+    """8:58 to 9:12: looks twice a minute at the opening price Angel One shows for each Dawn Auction stock, and publishes who would be bought.
+    Every look is also kept in dawn_probe.json, to learn whether the feed really shows the expected price before the auction closes."""
+    nxt = jload("dawn.json", {}).get("next") or {}
+    now = clock()
+    if not nxt.get("on") or not nxt.get("list") or nxt.get("after", "9") >= now.date().isoformat() or now.strftime("%H:%M") >= PREOPEN_END:
+        return "not needed"
+    uni = D.load_universe()
+    toks = {x["symbol"]: uni[x["symbol"]] for x in nxt["list"] if x["symbol"] in uni}
+    pq = D.Pacer(base=1.1, sleep=sleep)
+    first, log = {}, dict(date=now.date().isoformat(), times=[], open={s: [] for s in toks}, ltp={s: [] for s in toks}, feed=[], moving=[])
+    while clock().strftime("%H:%M") < PREOPEN_END:
+        began = clock()
+        try:
+            snap = D.snapshot(api, toks, pq, sleep=sleep)
+        except Exception as e:
+            print("pre-open look failed:", A.scrub(e))
+            snap = {}
+        if snap:
+            for s, q in snap.items():
+                first.setdefault(s, q)
+            log["times"].append(clock().strftime("%H:%M:%S"))
+            log["feed"].append(str(next(iter(snap.values())).get("t")))
+            for s in toks:
+                log["open"][s].append((snap.get(s) or {}).get("open"))
+                log["ltp"][s].append((snap.get(s) or {}).get("ltp"))
+            res = dawn.expected(nxt, first, snap, clock())
+            log["moving"].append(res["moving"])
+            if began.strftime("%H:%M") >= "09:00":
+                jsave("dawn_live.json", res)
+            jsave("dawn_probe.json", log)
+        sleep(max(3, 30 - (clock() - began).total_seconds()))
+    return f"{len(log['times'])} looks, {log['moving'][-1] if log['moving'] else 0} stocks with a moving price"
+
+
 def dawn_check(api, now, sleep=time.sleep):
     """The Dawn Auction trades of this morning from live quotes, saved for the page. All listed stocks are asked first; afterwards only the ones bought."""
     nxt = jload("dawn.json", {}).get("next") or {}
@@ -366,6 +402,10 @@ def scan(api_factory=None, sleep=time.sleep, clock=now_ist):
         except Exception as e:
             print("dawn auction check failed:", A.scrub(e))
 
+    try:
+        print("pre-open:", preopen(api, sleep=sleep, clock=clock))
+    except Exception as e:
+        print("pre-open check failed:", A.scrub(e))
     if clock().strftime("%H:%M") >= FIRST_CYCLE:                # a late start still shows the morning's trades first
         dawn_step()
     while True:
