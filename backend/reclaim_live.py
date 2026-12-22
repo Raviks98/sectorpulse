@@ -20,6 +20,7 @@ import sys
 import time
 
 import angel_data as A
+import dawn
 import reclaim as R
 import reclaim_data as D
 import reversal as V
@@ -35,6 +36,7 @@ FIRST_CYCLE = "09:20"
 FIRST_TRIGGER = "09:35"   # the 9:15 candle and at least three quiet ones come first, so no earlier candle can trigger
 CYCLE_BUDGET = 150        # seconds; stocks not reached in this time are fetched in the next cycle
 LIVE_WAITS = (0, 2, 5)    # short retries: a refused stock is tried again next cycle anyway
+DAWN_AT = (9, 15, 8)       # the opening prices are fixed by now
 REVERSAL_AT = (10, 15, 2)
 REVERSAL_LATEST = "10:20"   # later than this the Market loop's own check takes over
 
@@ -301,6 +303,43 @@ def reversal_check(api, now, sleep=time.sleep, clock=now_ist):
     return V.enter_from_quotes(prep, snap, clock())
 
 
+def dawn_check(api, now, sleep=time.sleep):
+    """The Dawn Auction trades of this morning from live quotes, saved for the page. All listed stocks are asked first; afterwards only the ones bought."""
+    nxt = jload("dawn.json", {}).get("next") or {}
+    today = now.date().isoformat()
+    if not nxt.get("list") or not nxt.get("after") or nxt["after"] >= today:
+        return "no list"
+    old = jload("dawn_live.json", {})
+    again = old.get("date") == today and old.get("status") == "live"
+    if again and not old["trades"]:
+        return "nothing bought"
+    if not nxt.get("on"):
+        if old.get("date") != today:
+            jsave("dawn_live.json", dawn.from_quotes(nxt, {}, now))
+        return "off"
+    uni = D.load_universe()
+    want = [t["symbol"] for t in old["trades"]] if again else [x["symbol"] for x in nxt["list"]]
+    snap = D.snapshot(api, {s: uni[s] for s in want if s in uni}, D.Pacer(base=1.1, sleep=sleep), sleep=sleep)
+    fd = feed_date(snap)
+    if fd and fd != now.date():
+        return "quotes are from " + fd.isoformat()
+    if again:                                                   # who was bought was settled at the open; only the prices move
+        for t in old["trades"]:
+            q = snap.get(t["symbol"]) or {}
+            if t["reason"] == "target" or not q.get("ltp"):
+                continue
+            hit = (q.get("high") or 0) >= t["target"]
+            p = t["target"] if hit else float(q["ltp"])
+            net = p / t["entry"] - 1 - dawn.COST
+            t.update(exit=round(p, 2), reason="target" if hit else "open", pct=round(net * 100, 2), pnl=round(net * t["qty"] * t["entry"], 2))
+        old.update(generated=now.strftime("%d %b %Y, %H:%M IST"), ts=int(now.timestamp()))
+        jsave("dawn_live.json", old)
+        return "updated"
+    res = dawn.from_quotes(nxt, snap, now)
+    jsave("dawn_live.json", res)
+    return f"{res['status']}, {len(res['trades'])} bought"
+
+
 def scan(api_factory=None, sleep=time.sleep, clock=now_ist):
     if api_factory is None and not A.enabled():
         print("Angel One secrets are missing")
@@ -319,6 +358,16 @@ def scan(api_factory=None, sleep=time.sleep, clock=now_ist):
     errors = 0
     rev_at = now.replace(hour=REVERSAL_AT[0], minute=REVERSAL_AT[1], second=REVERSAL_AT[2], microsecond=0)
     rev_done = False
+    dawn_at = now.replace(hour=DAWN_AT[0], minute=DAWN_AT[1], second=DAWN_AT[2], microsecond=0)
+
+    def dawn_step():
+        try:
+            print("dawn auction:", dawn_check(api, clock(), sleep=sleep))
+        except Exception as e:
+            print("dawn auction check failed:", A.scrub(e))
+
+    if clock().strftime("%H:%M") >= FIRST_CYCLE:                # a late start still shows the morning's trades first
+        dawn_step()
     while True:
         now = clock()
         if not rev_done and now >= rev_at:
@@ -333,11 +382,18 @@ def scan(api_factory=None, sleep=time.sleep, clock=now_ist):
         if hm >= SCAN_END:
             break
         if hm < FIRST_CYCLE:
+            if now < dawn_at:
+                sleep(max(1, (dawn_at - now).total_seconds()))
+                continue
+            dawn_step()                                         # 9:15:08, then every minute until the first cycle
+            now = clock()
             wait = (now.replace(hour=9, minute=20, second=20, microsecond=0) - now).total_seconds()
-            sleep(max(5, min(wait, 600)))
+            sleep(max(5, min(wait, 60)))
             continue
         try:
             r = cycle(api, toks, st, ledger, liq, groups, now, pq, pc, sleep=sleep)
+            if r != "closed":
+                dawn_step()
             errors = 0
             if r == "closed":
                 print("market closed today")

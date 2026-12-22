@@ -6,7 +6,9 @@ at the last close less 0.75 times the stock's usual daily range. A stock is boug
 at most 5 a day, the deepest gap first. It is sold when it reaches the last close again, otherwise at the end of the day.
 Costs: 0.2% a trade. 20,000 rupees a trade. The rule was fixed on data up to 2022 before later years were opened.
   replay(D)        - every past trade, for Results Lab
-  live_update(...) - the same steps on every real scan, state in docs/data/dawn.json"""
+  live_update(...) - the same steps on every real scan, state in docs/data/dawn.json
+  from_quotes(...) - the day's trades within a minute of the open, from Angel One quotes, for the page only (docs/data/dawn_live.json).
+                     The lasting record is still written by live_update after the close."""
 import numpy as np
 import pandas as pd
 
@@ -117,3 +119,37 @@ def live_update(path, D, fin, now, gm=None):
     st["summary"] = summary(st["closed"], st["curve"])
     st["updated"] = now.strftime("%d %b %Y, %H:%M IST")
     return st
+
+
+def from_quotes(nxt, snap, now):
+    """The trades of this morning from live quotes. nxt: the list saved the evening before. snap: {symbol: quote} with open, high, ltp and prev."""
+    out = dict(date=now.date().isoformat(), generated=now.strftime("%d %b %Y, %H:%M IST"), ts=int(now.timestamp()), on=bool(nxt.get("on")), after=nxt.get("after"), listed=len(nxt.get("list") or []), quoted=0, trades=[])
+    if not out["on"]:
+        return dict(out, status="off")
+    got, moved = [], 0
+    for x in nxt["list"]:
+        q = snap.get(x["symbol"]) or {}
+        o, h, ltp, prev = (float(q.get(k) or 0) for k in ("open", "high", "ltp", "prev"))
+        if not (o > 0 and h > 0 and ltp > 0 and prev > 0):
+            continue
+        out["quoted"] += 1
+        if abs(prev / x["close"] - 1) > 0.01:                       # the list is out of date, or a split, bonus or large dividend reset the price
+            moved += 1
+            continue
+        if o <= x["limit"] and o / x["close"] > 0.65:
+            got.append(((o / x["close"] - 1) / (1 - x["limit"] / x["close"]), x, o, h, ltp))
+    if out["quoted"] < 0.6 * out["listed"]:
+        return dict(out, status="no_data")
+    if moved > 0.3 * out["quoted"]:
+        return dict(out, status="old_list")
+    out["under"] = len(got)
+    for _, x, o, h, ltp in sorted(got, key=lambda g: (g[0], g[1]["symbol"])):
+        qty = int(PER // o)
+        if len(out["trades"]) >= SLOTS or qty < 1:
+            continue
+        hit = h >= x["close"]
+        p = x["close"] if hit else ltp
+        net = p / o - 1 - COST
+        out["trades"].append(dict(symbol=x["symbol"], group=x.get("group", ""), date=out["date"], limit=x["limit"], entry=round(o, 2), target=x["close"], exit=round(p, 2), qty=qty, gap=round((o / x["close"] - 1) * 100, 2),
+                                  reason="target" if hit else "open", pct=round(net * 100, 2), pnl=round(net * qty * o, 2), rs=x.get("rs")))
+    return dict(out, status="live")
