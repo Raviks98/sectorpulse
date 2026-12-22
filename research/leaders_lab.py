@@ -25,7 +25,7 @@ def panel(df):
     bad = r.abs() > 0.35
     r = r.where(~bad)
     val = (c * v / 1e7).rolling(20, min_periods=15).mean()
-    D = dict(o=o, h=h, l=l, c=c, r=r, val=val)
+    D = dict(o=o, h=h, l=l, c=c, r=r, val=val, v=v)
     D["bad"] = bad | bad.shift(-1).fillna(False)
     D["elig"] = (val >= 10) & (c >= 50) & (c.notna().rolling(260, min_periods=1).sum() >= 200)
     tr = np.maximum(h, c.shift(1)) - np.minimum(l, c.shift(1))
