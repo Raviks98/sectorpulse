@@ -10,6 +10,9 @@ Setup, in order, on one trading day:
   4. Only candles that start before 10:30 can trigger, and only the first close above the 9:15 high counts.
   5. Between the 9:15 candle and the trigger no candle may trade below the 9:15 low or above the 9:15 high (wicks count), and the
      9:15 candle must close above the previous day's close.
+  6. Entry filters (added 22 Dec 2026): the entry price is at least MIN_ENTRY rupees and UP_MIN to UP_MAX percent above the previous
+     day's close, and the trigger volume is under VOL_MAX times the quiet-phase average. They were picked from about 2,000 combinations
+     tried on the June to December 2026 replay, so that replay flatters them. The Live record is the real test.
 Trade plan: entry at the next candle open, stop at the low of the trigger candle, target RR times the stop distance, any open trade
 is closed at the open of the 15:05 candle. Costs are charged as a flat percentage of the entry price.
 Liquidity floor: the stock's average daily traded value over the previous sessions must be at least MIN_VALUE_CR crore rupees.
@@ -17,7 +20,7 @@ A candle is a tuple (time "YYYY-MM-DD HH:MM", open, high, low, close, volume) in
 Educational use only."""
 import statistics
 
-VERSION = 2   # bumped whenever the rules change, so old history is rebuilt
+VERSION = 3   # bumped whenever the rules change, so old history is rebuilt
 
 P = dict(
     rr=2.0,
@@ -39,6 +42,10 @@ P = dict(
     min_price=50.0,
     eod="15:05",            # first candle starting at or after this time closes any open trade at its open
     cost_pct=0.10,          # round trip, percent of the entry price
+    min_entry=500.0,        # entry filters, see entry_ok(): lowest entry price
+    up_min=1.5,             # entry at least this many percent above the previous close
+    up_max=3.0,             # and less than this many percent above it
+    vol_max=8.0,            # trigger volume must stay under this multiple of the quiet-phase average
     min_value_cr=1.0,       # average daily traded value floor, crore rupees
     liq_days=20,
     liq_min_days=5,
@@ -48,11 +55,12 @@ RULES = [
     "The 9:15 candle sets the reference high and volume.",
     "At least 3 later candles close at or below that high, and their average volume is at most 0.6 times the 9:15 candle volume.",
     "The first close above the 9:15 high triggers, if it is a strong green candle: closes in the top 30% of its range, body at least half of its range.",
-    "Its volume is at least 2 times the quiet-phase average and the biggest since the open (the 9:15 candle excluded).",
+    "Its volume is at least 2 times but under 8 times the quiet-phase average, and the biggest since the open (the 9:15 candle excluded).",
     "It closes above the day VWAP, and the VWAP is higher than 3 candles earlier.",
     "Between the 9:15 candle and the trigger, no candle trades below the 9:15 low or above the 9:15 high, wicks included.",
     "The 9:15 candle closes above the previous day's close.",
-    "Only candles starting before 10:30 can trigger. Share price at least ₹50.",
+    "Only candles starting before 10:30 can trigger.",
+    "At entry the share price is at least ₹500 and 1.5% to 3% above the previous day's close.",
     "Average daily traded value over the previous 20 sessions at least ₹1 crore.",
     "Entry at the next candle open, stop at the trigger candle low, target 2 times the stop distance, open trades closed at the 15:05 open.",
 ]
@@ -180,6 +188,15 @@ def simulate(bars, sig, p=None, final=True):
                 r_gross=r_gross, r=r_gross - cost_r, entry_t=bars[i + 1][0])
 
 
+def entry_ok(entry, prev_close, vol_x, p=None):
+    """The entry filters: price floor, distance above the previous close and a cap on the trigger volume."""
+    p = {**P, **(p or {})}
+    if not entry or not prev_close or vol_x is None:
+        return False
+    up = round((entry / prev_close - 1) * 100, 6)
+    return entry >= p["min_entry"] and p["up_min"] <= up < p["up_max"] and vol_x < p["vol_max"]
+
+
 def by_day(candles):
     days = {}
     for c in candles:
@@ -212,7 +229,8 @@ def trades_for_stock(sym, candles, start, p=None):
         bars = days[d]
         if d >= start and liquid(vals, p):
             sig = day_signal(bars, p, prev_close)
-            if sig:
+            nxt = bars[sig["i"] + 1][1] if sig and sig["i"] + 1 < len(bars) else None
+            if sig and entry_ok(nxt, prev_close, sig["vol_x"], p):
                 r = simulate(bars, sig, p)
                 if r == "gap":
                     gaps += 1

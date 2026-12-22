@@ -83,7 +83,7 @@ def pick_candidates(snap, state, liq, p=R.P):
     cand, watch = [], []
     for s, q in snap.items():
         ltp, hi, vol = q.get("ltp"), q.get("high"), q.get("vol") or 0
-        if not ltp or not hi or ltp < p["min_price"]:
+        if not ltp or not hi or ltp < max(p["min_price"], p["min_entry"] * 0.98):
             continue
         if liq and s in liq and liq[s] < p["min_value_cr"]:
             continue
@@ -100,6 +100,9 @@ def pick_candidates(snap, state, liq, p=R.P):
                     continue    # it already traded above the 9:15 high without a close above it
                 if p["hold_low"] and fl and q.get("low") and q["low"] < fl * (1 - p["low_tol"] / 100):
                     continue    # it already traded below the 9:15 low
+                pv = (state.get("prev") or {}).get(s)
+                if pv and (fh / pv - 1) * 100 >= p["up_max"]:
+                    continue    # a break of the 9:15 high would already be too far above the previous close
                 watch.append(dict(s=s, fh=fh, ltp=ltp, gap=round((fh - ltp) / fh * 100, 2)))
         elif ltp >= hi * 0.997 and s not in cons:   # no 9:15 high on record (late start): only stocks at their day high
             cand.append((turn, s))
@@ -198,8 +201,10 @@ def cycle(api, toks, st, ledger, liq, groups, now, pacer_q, pacer_c, sleep=time.
             st["consumed"].append(s)
         sig = R.day_signal(done_bars, prev_close=pc)
         if sig and f"{s}-{today}" not in have:
-            ledger.append(new_entry(s, today, sig, bars, snap.get(s), now))
-            newsig += 1
+            e = new_entry(s, today, sig, bars, snap.get(s), now)
+            if R.entry_ok(e["entry"], pc, sig["vol_x"]):
+                ledger.append(e)
+                newsig += 1
     # follow today's open entries
     for e in [x for x in ledger if x["d"] == today and not x["done"]]:
         try:

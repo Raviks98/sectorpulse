@@ -67,8 +67,8 @@ def write_outputs(state, packed):
     S = R.summarise(trades)
     S.update(ver=R.VERSION, generated=dt.datetime.now(IST).strftime("%d %b %Y, %H:%M IST"), start=state["start"], end=state["end"],
              stocks_total=state.get("total"), stocks_done=len(state["done"]), stocks_nodata=len(state["nodata"]),
-             gap_skips=state["gaps"], complete=bool(state.get("complete")), params={k: R.P[k] for k in ("rr", "min_below", "quiet_ratio", "vol_mult", "min_close_pos", "min_body", "min_price", "min_value_cr", "cost_pct", "hold_low", "hold_high", "first_up")},
-             rules=R.RULES)
+             gap_skips=state["gaps"], complete=bool(state.get("complete")), params={k: R.P[k] for k in ("rr", "min_below", "quiet_ratio", "vol_mult", "min_close_pos", "min_body", "min_price", "min_entry", "up_min", "up_max", "vol_max", "min_value_cr", "cost_pct", "hold_low", "hold_high", "first_up")},
+             rules=R.RULES, note=state.get("note"))
     jsave("reclaim_bt.json", S)
     jsave("reclaim_trades.json", dict(cols=["s", "d", "sig_t", "entry", "stop", "target", "exit_t", "exit", "how", "r", "risk_pct", "vol_x"], start=state["start"], end=state["end"], trades=packed))
     jsave("reclaim_state.json", state)
@@ -88,6 +88,9 @@ def run(api_factory=None, sleep=time.sleep, universe=None, today=None):
     else:
         packed = jload("reclaim_trades.json", {}).get("trades", [])
         liq = jload("reclaim_liq.json", {})
+    if state.get("fixed"):      # the saved list is a chosen set of trades: never add to it or rebuild it by accident
+        print("The saved trade list is fixed. Set RECLAIM_RESTART=1 to replay every stock again.")
+        return 3
     syms = sorted(uni)
     limit = int(os.environ.get("RECLAIM_LIMIT") or 0)
     if limit:
