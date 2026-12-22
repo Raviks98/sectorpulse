@@ -20,6 +20,9 @@ def run(D):
     gp = K.ROOT / "groups_cache.json"
     gm = json.loads(gp.read_text()) if gp.exists() else {}
     rep = A.replay(t, fr, gm)
+    b = A.replay(t[t.date >= "2023-01-01"], fr, gm)
+    print({k: b["summary"][k] for k in b["summary"]}, b["by_year"])
+    rep["from2023"] = dict(summary=b["summary"], by_year=b["by_year"])
     last = L.latest(fr)
     rep["check"] = dict(info=info["1d"], usable=len(t), index_last=str(idx[-1].date()), top=sorted(last, key=last.get, reverse=True)[:20], scored=len(last))
     return rep

@@ -4,6 +4,7 @@ Every evening the A-Grade setups (Daily only) fill any free place, the strongest
 A signal seen after the close is bought at the NEXT day's open with 1/20 of what the portfolio is worth then, in whole shares.
 Each position leaves at its stop, at 2R (measured from the signal day's close, as on the trade cards), or after 60 daily bars.
 A signal whose close was locked at the upper circuit is left out, because it could not have been bought.
+A split, bonus or demerger is never counted as a gain or loss.
 Costs: 0.4% for a round trip, half taken at the buy and half at the sale. Taxes are not included.
   replay(...)      - the same rules over the whole past replay (Results Lab, Portfolio)
   live_update(...) - the same rules on every real scan, state kept in docs/data/portfolio.json
@@ -36,6 +37,29 @@ def buy(sig, o, day, value, cash):
         return None
     return dict(symbol=sig["symbol"], group=sig.get("group", ""), tf="1d", signal=sig["signal"], entry_date=day, entry=float(o), qty=qty, stop=float(sig["stop"]),
                 target=float(sig["target"]), max=MAXB, bars=0, last=float(o), rs=sig.get("rs"), risk=sig.get("risk"), ls=sig.get("ls"))
+
+
+def reset(a, k):
+    """A price jump of more than 35% in a day is a split, bonus or demerger the feed has not adjusted for, not a real move."""
+    if k < 1 or not a[4][k - 1] > 0:
+        return False
+    return bool(abs(a[1][k] / a[4][k - 1] - 1) > 0.35 or abs(a[4][k] / a[4][k - 1] - 1) > 0.35)
+
+
+def rescale(p, a, day):
+    """When the feed rewrites past prices after a split or bonus, move a position or waiting signal to the new prices. Returns the factor."""
+    k, old = P._at(a, np.datetime64(day)), p.get("last", p.get("close"))
+    if k is None or not old:
+        return 1.0
+    x = float(a[4][k]) / old
+    if abs(x - 1) < 0.1:
+        return 1.0
+    for q in ("entry", "stop", "target", "last", "close"):
+        if p.get(q) is not None:
+            p[q] = float(p[q] * x)
+    if "qty" in p:
+        p["qty"] = p["qty"] / x if abs(p["qty"] / x - round(p["qty"] / x)) > 0.02 else int(round(p["qty"] / x))
+    return x
 
 
 def paid(p):
@@ -93,7 +117,7 @@ def replay(t, frames, gm=None, score=None):
         for s in pend:
             a = arr[s["symbol"]]
             k = P._at(a, X)
-            p = buy(s, a[1][k], str(X), value, cash) if k is not None else None
+            p = buy(s, a[1][k], str(X), value, cash) if k is not None and not reset(a, k) else None
             if p:
                 cash -= paid(p)
                 pos.append(p)
@@ -103,7 +127,7 @@ def replay(t, frames, gm=None, score=None):
         for p in pos:
             a = arr[p["symbol"]]
             k = P._at(a, X)
-            res = P.step(p, a[1][k], a[2][k], a[3][k], a[4][k], entry_day=(p["entry_date"] == str(X))) if k is not None else None
+            res = None if k is None else (p["last"], "data") if reset(a, k) else P.step(p, a[1][k], a[2][k], a[3][k], a[4][k], entry_day=(p["entry_date"] == str(X)))
             if res:
                 c = close(p, res[0], res[1], str(X))
                 cash += p["qty"] * res[0] * (1 - COST / 2)
@@ -187,6 +211,9 @@ def live_update(path, setups, frames, stance, fin, now, scores=None):
     ref = max(arr.values(), key=lambda a: len(a[0]))[0]
     if fin:
         seen = np.datetime64(st["last_date"]) if st["last_date"] else None
+        for p in st["positions"] + st["pending"]:
+            if p["symbol"] in arr and rescale(p, arr[p["symbol"]], st["last_date"] if "qty" in p else p["signal"]) != 1.0:
+                P._log(st, str(last), "skip", f"{p['symbol']}: prices were adjusted for a split or bonus, so the shares, stop and target were moved with them")
         for X in ([d for d in ref if seen < d <= last] if seen is not None else [last]):
             day, value, wait = str(X), value_of(st), []
             for s in st["pending"]:
@@ -196,21 +223,21 @@ def live_update(path, setups, frames, stance, fin, now, scores=None):
                     if str(X) <= s["signal"] or (X - np.datetime64(s["signal"])).astype(int) < 7:
                         wait.append(s)
                     continue
-                p = buy(s, a[1][k], day, value, cash_of(st))
+                p = buy(s, a[1][k], day, value, cash_of(st)) if not reset(a, k) else None
                 if p:
                     st["positions"].append(p)
                     P._log(st, day, "buy", f"Bought {p['symbol']} at open, {p['qty']} shares at ₹{p['entry']:,.2f}")
                 else:
-                    P._log(st, day, "skip", f"Skipped {s['symbol']}: " + ("the open was at or below the stop" if a[1][k] <= s["stop"] else "it opened at or above the target" if a[1][k] >= s["target"] else "one share costs more than one place"))
+                    P._log(st, day, "skip", f"Skipped {s['symbol']}: " + ("the open was at or below the stop" if a[1][k] <= s["stop"] else "its price was reset by a split or demerger" if reset(a, k) else "it opened at or above the target" if a[1][k] >= s["target"] else "one share costs more than one place"))
             st["pending"], keep = wait, []
             for p in st["positions"]:
                 a = arr.get(p["symbol"])
                 k = P._at(a, X) if a is not None else None
-                res = P.step(p, a[1][k], a[2][k], a[3][k], a[4][k], entry_day=(p["entry_date"] == day)) if k is not None else None
+                res = None if k is None else (p["last"], "data") if reset(a, k) else P.step(p, a[1][k], a[2][k], a[3][k], a[4][k], entry_day=(p["entry_date"] == day))
                 if res:
                     c = close(p, res[0], res[1], day)
                     st["closed"].append(c)
-                    why = {"stop": "stopped out", "target": "hit the 2R target", "time": "time exit"}[res[1]]
+                    why = {"stop": "stopped out", "target": "hit the 2R target", "time": "time exit", "data": "price reset by a split or demerger, closed at the last good price,"}[res[1]]
                     P._log(st, day, "sell", f"{c['symbol']} {why} at ₹{c['exit']:,.2f}, {'+' if c['pnl'] >= 0 else '-'}₹{abs(c['pnl']):,.0f} after costs")
                 else:
                     if k is not None:
