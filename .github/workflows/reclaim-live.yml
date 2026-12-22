@@ -35,6 +35,7 @@ jobs:
           publish() {
             git rebase --abort 2>/dev/null
             git add docs/data/reclaim_live.json docs/data/reclaim_ledger.json docs/data/reclaim_live_state.json docs/data/reversal.json
+            git add docs/data/dawn_live.json 2>/dev/null
             if ! git diff --cached --quiet; then
               git commit -m "9:15 Reclaim live"
               for i in 1 2 3; do git fetch -q origin main && git rebase --autostash -X theirs origin/main && git push origin HEAD:main && break; git rebase --abort 2>/dev/null; sleep 5; done
