@@ -98,3 +98,59 @@ def test_missing_exit_bar_waits_then_uses_last_price():
     assert len(st["open"]) == 10                         # no 15:15 bar yet, wait
     R.settle(st, dt.datetime(2026, 12, 17, 15, 31, tzinfo=IST), cut)
     assert not st["open"] and st["closed"][0].get("note") == "closed late"
+
+
+def quotes(fr):
+    """What a live feed shows at 10:15:02: today's open and the price at the open of the 10:15 bar."""
+    out = {}
+    for s, f in fr.items():
+        d = f[f.index.normalize() == f.index[-1].normalize()]
+        out[s] = dict(open=float(d["open"].iloc[0]), ltp=float(d["open"].iloc[12]))
+    return out
+
+
+def prepared(tmp_path, monkeypatch, fr):
+    monkeypatch.setattr(R, "OUT", tmp_path / "reversal.json")
+    monkeypatch.setattr(R, "PREP", tmp_path / "c" / "prep.json")
+    monkeypatch.setattr(R, "published", lambda: None)
+    return R.prepare(fr, dt.date(2026, 12, 17))
+
+
+def test_quotes_give_the_same_decision_as_the_bars(tmp_path, monkeypatch):
+    fr = make(fall=np.linspace(-0.05, 0.0, 150))
+    p = prepared(tmp_path, monkeypatch, fr)
+    st = R.blank()
+    R.step(st, dt.datetime(2026, 12, 17, 10, 23, tzinfo=IST), fr)
+    assert R.enter_from_quotes(p, quotes(fr), dt.datetime(2026, 12, 17, 10, 15, 25, tzinfo=IST))
+    live = R.load()
+    assert live["today"]["regime"]["trend5_pct"] == st["today"]["regime"]["trend5_pct"] and live["today"]["n_qualify"] == st["today"]["n_qualify"]
+    assert [(t["symbol"], t["entry"], t["qty"]) for t in live["open"]] == [(t["symbol"], t["entry"], t["qty"]) for t in st["open"]]
+    assert live["today"]["source"] == "Angel One" and live["today"]["seen"] == "10:15:25"
+    # a second try the same day changes nothing
+    assert not R.enter_from_quotes(p, quotes(fr), dt.datetime(2026, 12, 17, 10, 16, tzinfo=IST))
+
+
+def test_quotes_on_a_normal_day_and_with_missing_prices(tmp_path, monkeypatch):
+    fr = make(drift=0.0, fall=np.linspace(-0.05, 0.0, 150))
+    p = prepared(tmp_path, monkeypatch, fr)
+    now = dt.datetime(2026, 12, 17, 10, 15, 25, tzinfo=IST)
+    few = dict(list(quotes(fr).items())[:40])
+    assert not R.enter_from_quotes(p, few, now) and R.load() is None      # left to the Market loop
+    assert R.enter_from_quotes(p, quotes(fr), now)
+    assert R.load()["today"]["status"] == "regime_off" and not R.load()["open"]
+
+
+def test_prepared_numbers_are_only_used_on_their_day(tmp_path, monkeypatch):
+    import json
+    fr = make()
+    p = prepared(tmp_path, monkeypatch, fr)
+    R.PREP.parent.mkdir()
+    R.PREP.write_text(json.dumps(p, default=float))
+    assert R.load_prep(dt.date(2026, 12, 17)) and R.load_prep(dt.date(2026, 12, 18)) is None
+
+
+def test_the_copy_with_todays_decision_wins():
+    now = dt.datetime(2026, 12, 17, 10, 21, tzinfo=IST)
+    old, new = dict(days=[]), dict(days=[dict(date="2026-12-17")])
+    assert R.newest(old, new, now) is new and R.newest(new, old, now) is new
+    assert R.newest(old, None, now) is old and R.newest(None, None, now) is None

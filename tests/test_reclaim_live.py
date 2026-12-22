@@ -200,3 +200,77 @@ def test_low_priced_stocks_are_not_followed(tmp_path, monkeypatch):
     st = L.new_state(DAY)
     st["fh"] = {"LOW": 470.0, "OK": 500.0}
     assert L.pick_candidates(snap, st, {})[0] == ["OK"]
+
+
+def test_only_stocks_that_can_still_qualify_are_quoted_again(monkeypatch):
+    for k, v in dict(min_entry=500.0, up_max=3.0).items():
+        monkeypatch.setitem(R.P, k, v)
+    st = L.new_state(DAY)
+    toks = {s: s for s in ("OK", "CHEAP", "FAR", "DONE", "NEW")}
+    assert L.still_needed(toks, st) == toks                       # nothing is known before the first cycle
+    st["fh"] = dict(OK=510.0, CHEAP=400.0, FAR=530.0, DONE=510.0)
+    st["prev"] = dict(OK=500.0, CHEAP=395.0, FAR=500.0, DONE=500.0)
+    st["consumed"] = ["DONE"]
+    assert set(L.still_needed(toks, st)) == {"OK", "NEW"}
+
+
+def test_quotes_alone_rule_out_broken_days():
+    st = L.new_state(DAY)
+    st["fh"], st["fl"] = dict(A=101.0, B=101.0, C=101.0), dict(A=99.0, B=99.0, C=99.0)
+    q = dict(A=dict(ltp=100.5, high=101.5, low=99.5), B=dict(ltp=100, high=101, low=98.5), C=dict(ltp=100, high=101, low=99))
+    assert L.mark_dead(q, dict(st, consumed=[]), "09:30") == 2
+    late = dict(st, consumed=[])
+    L.mark_dead(q, late, "09:40")
+    assert late["consumed"] == ["B"]                              # after 9:35 a move above the high may be the trigger, so A is checked on candles
+    up = dict(st, consumed=[])
+    L.mark_dead(dict(B=dict(ltp=101.5, high=101.6, low=98.5)), up, "09:40")
+    assert up["consumed"] == []
+
+
+def test_no_candles_before_the_first_possible_trigger_and_budget(tmp_path, monkeypatch):
+    toks = setup(tmp_path, monkeypatch)
+    api, st, ledger, calls = FakeApi(), L.new_state(DAY), [], []
+    orig = api.getCandleData
+    api.getCandleData = lambda p: (calls.append(p["symboltoken"]), orig(p))[1]
+    for h, m in ((9, 20), (9, 25), (9, 30), (9, 35)):
+        run_cycle(api, toks, st, ledger, at(h, m, 20))
+    assert calls == []
+    api.now = at(9, 40, 20)
+    clockv = iter([0, 999, 999, 999])
+    L.cycle(api, toks, st, ledger, {}, {}, at(9, 40, 20), D.Pacer(base=0, sleep=lambda x: None), D.Pacer(base=0, sleep=lambda x: None), sleep=lambda x: None,
+            tick=lambda: next(clockv))
+    assert calls == [] and st["log"][-1]["left"] == 1             # out of time: put off, not lost
+    run_cycle(api, toks, st, ledger, at(9, 45, 20))
+    assert [e["s"] for e in ledger] == ["AAA"]
+
+
+def test_a_refused_stock_is_counted_with_the_reason(tmp_path, monkeypatch):
+    toks = setup(tmp_path, monkeypatch)
+    api, st = FakeApi(), L.new_state(DAY)
+    run_cycle(api, toks, st, [], at(9, 20, 20))
+    api.getCandleData = lambda p: dict(status=False, message="Too many requests", errorcode="AB1004")
+    run_cycle(api, toks, st, [], at(9, 40, 20))
+    assert st["log"][-1]["failed"] == 1 and st["log"][-1]["errs"] == {"Too many requests AB1004": 1}
+    assert "AAA" not in st["consumed"]                            # it is tried again next cycle
+
+
+def test_a_whole_morning_keeps_the_five_minute_beat_and_checks_the_reversal_once(tmp_path, monkeypatch):
+    setup(tmp_path, monkeypatch)
+    t = [at(9, 13, 0)]
+    starts, rev = [], []
+
+    def fake_cycle(api, toks, st, ledger, liq, groups, now, pq, pc, sleep=None):
+        starts.append(now.strftime("%H:%M:%S"))
+        t[0] += dt.timedelta(seconds=290 if now.strftime("%H:%M") == "09:45" else 60)   # one cycle overruns to 9:50:10
+        return "ok"
+    monkeypatch.setattr(L, "cycle", fake_cycle)
+    monkeypatch.setattr(L, "universe_tokens", lambda liq: {"AAA": "1"})
+    monkeypatch.setattr(L, "reversal_check", lambda api, now, **k: rev.append(now.strftime("%H:%M:%S")))
+
+    def slp(s):
+        t[0] += dt.timedelta(seconds=s)
+    assert L.scan(api_factory=lambda: object(), sleep=slp, clock=lambda: t[0]) == 0
+    assert rev == ["10:15:02"]
+    mins = [x[:5] for x in starts]
+    want = [f"{(560 + 5 * i) // 60:02d}:{(560 + 5 * i) % 60:02d}" for i in range(16)]    # 9:20 to 10:35
+    assert mins == want
