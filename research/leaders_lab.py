@@ -175,6 +175,13 @@ def main():
     if st["show"] == "train":
         df = df[df.index <= TRAIN_END]
     D = panel(df)
+    if st.get("probe"):
+        sys.path.insert(0, str(ROOT))
+        import importlib
+        R = importlib.import_module(st["probe"]).run(D)
+        (ROOT / f"result_{st['id']}.json").write_text(json.dumps(R, indent=0, default=float))
+        print(json.dumps(R, default=float)[:20000])
+        return
     RR = rules(D)
     idx = D["c"].index
     res = dict(stage=st, first=str(idx[0].date()), last=str(idx[-1].date()), stocks=int(D["c"].shape[1]), elig_now=int(D["elig"].iloc[-1].sum()), weak_cut_pct=round(D["cut25"] * 100, 3), rules={})
