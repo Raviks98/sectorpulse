@@ -339,3 +339,43 @@ def test_preopen_names_the_deepest_moving_prices_and_ignores_yesterdays_open(tmp
     p = L.jload("dawn_probe.json", {})
     assert len(p["times"]) == len(p["open"]["BBB"]) > 20
     assert L.preopen(object(), sleep=slp, clock=lambda: at(9, 14, 0)) == "not needed"
+
+
+def test_leader_dip_buys_at_930_and_is_followed_after_that(tmp_path, monkeypatch):
+    setup(tmp_path, monkeypatch)
+    lst = [dict(symbol=s, group="G", close=100.0, limit=97.0, drop=3.0, rs=90, qty=200) for s in ("AAA", "BBB")]
+    L.jsave("dawn.json", dict(next=dict(on=True, after="2000-01-01", list=lst)))
+    monkeypatch.setattr(L.D, "load_universe", lambda *a, **k: {"AAA": "1", "BBB": "2"})
+    monkeypatch.setattr(L, "preopen", lambda *x, **k: "skipped")
+    monkeypatch.setattr(L, "universe_tokens", lambda liq: {"AAA": "1"})
+    monkeypatch.setattr(L, "reversal_check", lambda api, now, **k: True)
+    t = [at(9, 9, 0)]
+    calls = []
+
+    def snap(api, toks, pacer, sleep=None):
+        ltp = 96.0 + (t[0] - at(9, 15, 0)).total_seconds() / 900          # 97.0 at 9:30
+        return {s: dict(open=95.0 if s == "AAA" else 99.0, high=99.0, low=90.0, ltp=round(ltp, 2), prev=100.0, vol=1, t=None) for s in toks}
+    monkeypatch.setattr(L.D, "snapshot", snap)
+    real = L.dip_check
+
+    def spy(api, now, sleep=None):
+        r = real(api, now, sleep=sleep)
+        calls.append((now.strftime("%H:%M:%S"), r, json.loads(json.dumps(L.jload("dawn_live.json", {})["dip"]))))
+        return r
+    monkeypatch.setattr(L, "dip_check", spy)
+    first = []
+
+    def cyc(*a, **k):
+        if not first:
+            first.append(L.jload("dawn_live.json", {})["dip"])
+        t[0] += dt.timedelta(seconds=100)
+        return "ok"
+    monkeypatch.setattr(L, "cycle", cyc)
+
+    def slp(s):
+        t[0] += dt.timedelta(seconds=s)
+    assert L.scan(api_factory=lambda: object(), sleep=slp, clock=lambda: t[0]) == 0
+    assert first[0]["status"] == "wait" and [x["symbol"] for x in first[0]["trades"]] == ["AAA"]
+    assert calls[0][0] == "09:30:01" and calls[0][2]["trades"][0]["entry"] == 97.0 and calls[0][2]["trades"][0]["qty"] == 206
+    end = calls[-1][2]["trades"][0]
+    assert len(calls) > 10 and end["entry"] == 97.0 and end["exit"] > 100 and end["reason"] == "open"

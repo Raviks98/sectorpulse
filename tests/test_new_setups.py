@@ -149,3 +149,29 @@ def test_dawn_quick_check_matches_the_full_scan_and_refuses_bad_lists(tmp_path):
     assert q[0] not in {t["symbol"] for t in dawn.from_quotes(eve, split, NOW)["trades"]}
     assert dawn.from_quotes(eve, {s: {**x, "prev": x["prev"] * 1.03} for s, x in snap.items()}, NOW)["status"] == "old_list"
     assert dawn.from_quotes(eve, {}, NOW)["status"] == "no_data" and dawn.from_quotes(dict(eve, on=False), snap, NOW)["status"] == "off"
+
+
+def test_leader_dip_buys_the_morning_picks_and_settles_on_real_candles(tmp_path):
+    import dip
+    fr, q = weak_day()
+    D, day, f = panel.build(fr, 420), str(IX[-1].date()), tmp_path / "p.json"
+    eve = {s: d.iloc[:-1] for s, d in fr.items()}
+    f.write_text(json.dumps(dip.live_update(f, panel.build(eve, 420), None, True, NOW)))
+    picks = [dip.pick(t) for t in dawn.trades(D, len(D["c"]) - 1, done=False)]
+    assert {p["symbol"] for p in picks} == set(q) and all(p["reason"] == "wait" and p["entry"] is None for p in picks)
+    live = dict(date=day, dip=dict(status="live", trades=dip.enter(picks, {q[0]: dict(ltp=100.0)})))
+    assert [(t["entry"], t["qty"], t["reason"]) for t in picks if t["symbol"] == q[0]] == [(100.0, 200, "open")]
+    mid = dip.live_update(f, D, live, False, NOW)
+    assert mid["today"]["live"] and len(mid["today"]["trades"]) == 2 and mid["closed"] == []
+    bars = lambda s, d: [["09:15", 90, 91, 89, 90], ["09:30", 101.0, 102, 100, 101], ["15:29", 104, 105, 103, 104.03]] if s == q[0] else []
+    st = dip.live_update(f, D, live, True, NOW, None, bars)
+    assert len(st["closed"]) == 1                                              # the other had neither a 9:30 quote nor candles
+    c = st["closed"][0]
+    assert c["entry"] == 101.0 and c["exit"] == 104.03 and c["qty"] == 198 and c["src"] == "candles" and abs(c["pct"] - 2.8) < 0.01 and abs(c["pnl"] - (198 * 3.03 - 0.002 * 198 * 101)) < 0.02
+    f.write_text(json.dumps(st))
+    again = dip.live_update(f, D, live, True, NOW, None, bars)
+    assert again["closed"] == st["closed"] and again["today"]["trades"] == st["closed"] and again["days"][-1]["picked"] == 2
+    f.unlink()
+    f.write_text(json.dumps(dip.live_update(tmp_path / "none.json", panel.build(eve, 420), None, True, NOW)))
+    fb = dip.live_update(f, D, live, True, NOW)                                # no candles at all: the 9:30 quote and the day's close stand in
+    assert [x["src"] for x in fb["closed"]] == ["quotes"] and fb["closed"][0]["entry"] == 100.0
