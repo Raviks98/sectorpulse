@@ -1,0 +1,34 @@
+name: Research lab (separate branch)
+on:
+  push:
+    branches: [research-lab]
+    paths: ["research/stage.json"]
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: research-lab
+  cancel-in-progress: false
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install "pandas>=2.2" "numpy>=1.26" pyarrow
+      - name: Get the saved ten years of daily bars
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download 50131710380 -n alpha-daily -D /tmp/bars
+      - run: python research/leaders_lab.py /tmp/bars/alpha_daily.parquet
+      - name: Save the result on this branch only
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@users.noreply.github.com"
+          git add research/result_*.json
+          git diff --cached --quiet && exit 0
+          git commit -m "Research result"
+          git push origin HEAD:research-lab
