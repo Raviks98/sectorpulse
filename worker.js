@@ -30,7 +30,7 @@ function askForLogin() {
 const REPO = "Raviks98/sectorpulse";
 const JOBS = {
   "35 3 * * MON-FRI": ["market-loop.yml"],   // 09:05 IST: scans every 5 minutes until the close
-  "42 3 * * MON-FRI": ["reclaim-live.yml"],  // 09:12 IST: 9:15 Reclaim live scan
+  "38 3 * * MON-FRI": ["reclaim-live.yml"],  // 09:08 IST: Dawn Auction trades at 9:15, then the 9:15 Reclaim live scan
   "15 9 * * MON-FRI": ["market-loop.yml"],   // 14:45 IST: picks up when the first loop reaches its time limit
 };
 

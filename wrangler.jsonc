@@ -5,7 +5,7 @@
   "workers_dev": true,
   "preview_urls": false,
   "keep_vars": true,
-  "triggers": { "crons": ["35 3 * * MON-FRI", "42 3 * * MON-FRI", "15 9 * * MON-FRI"] },
+  "triggers": { "crons": ["35 3 * * MON-FRI", "38 3 * * MON-FRI", "15 9 * * MON-FRI"] },
   "assets": {
     "directory": "./docs",
     "binding": "ASSETS",
