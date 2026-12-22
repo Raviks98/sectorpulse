@@ -875,6 +875,15 @@ def main():
             print("dawn auction: next on", da["next"]["on"], "list", len(da["next"]["list"]), "closed", len(da["closed"]))
         except Exception as ex:
             print("dawn auction skipped:", ex)
+        try:
+            import angel_data
+            import dip
+            lf = OUT / "dawn_live.json"
+            dp = dip.live_update(OUT / "dip.json", D, json.loads(lf.read_text()) if lf.exists() else None, bool(pfin), now, grp, dip.angel_minutes() if angel_data.enabled() else None)
+            dump("dip.json", dp)
+            print("leader dip: closed", len(dp["closed"]), "today", len(dp["today"]["trades"]))
+        except Exception as ex:
+            print("leader dip skipped:", ex)
     except Exception as ex:
         print("weekly leaders and dawn auction skipped:", ex)
     try:

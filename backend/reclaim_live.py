@@ -21,6 +21,7 @@ import time
 
 import angel_data as A
 import dawn
+import dip
 import reclaim as R
 import reclaim_data as D
 import reversal as V
@@ -38,6 +39,7 @@ CYCLE_BUDGET = 150        # seconds; stocks not reached in this time are fetched
 LIVE_WAITS = (0, 2, 5)    # short retries: a refused stock is tried again next cycle anyway
 PREOPEN_END = "09:12"
 DAWN_AT = (9, 15, 8)       # the opening prices are fixed by now
+DIP_AT = (9, 30, 1)        # the 9:30 Leader Dip buys at this price
 REVERSAL_AT = (10, 15, 2)
 REVERSAL_LATEST = "10:20"   # later than this the Market loop's own check takes over
 
@@ -372,8 +374,31 @@ def dawn_check(api, now, sleep=time.sleep):
         jsave("dawn_live.json", old)
         return "updated"
     res = dawn.from_quotes(nxt, snap, now)
+    if res["status"] == "live":
+        res["dip"] = dict(status="wait", trades=[dip.pick(t) for t in res["trades"]])
     jsave("dawn_live.json", res)
     return f"{res['status']}, {len(res['trades'])} bought"
+
+
+def dip_check(api, now, sleep=time.sleep):
+    """9:30 Leader Dip: buys this morning's Dawn Auction stocks at the 9:30 price on paper, then follows them."""
+    live = jload("dawn_live.json", {})
+    d = live.get("dip")
+    if live.get("date") != now.date().isoformat() or not d or not d["trades"] or now.strftime("%H:%M") < dip.BUY:
+        return "nothing to do"
+    uni = D.load_universe()
+    snap = D.snapshot(api, {t["symbol"]: uni[t["symbol"]] for t in d["trades"] if t["symbol"] in uni}, D.Pacer(base=1.1, sleep=sleep), sleep=sleep)
+    if d["status"] == "wait":
+        if now.strftime("%H:%M") > "09:33":                      # too late to call it the 9:30 price; settled from the candles after the close
+            return "9:30 missed"
+        dip.enter(d["trades"], snap)
+        if any(t["reason"] == "open" for t in d["trades"]):
+            d.update(status="live", bought=now.strftime("%H:%M:%S"))
+    else:
+        dip.follow(d["trades"], snap)
+    live.update(generated=now.strftime("%d %b %Y, %H:%M IST"), ts=int(now.timestamp()))
+    jsave("dawn_live.json", live)
+    return f"{d['status']}, {sum(t['reason'] == 'open' for t in d['trades'])} open"
 
 
 def scan(api_factory=None, sleep=time.sleep, clock=now_ist):
@@ -402,6 +427,15 @@ def scan(api_factory=None, sleep=time.sleep, clock=now_ist):
         except Exception as e:
             print("dawn auction check failed:", A.scrub(e))
 
+    dip_at = now.replace(hour=DIP_AT[0], minute=DIP_AT[1], second=DIP_AT[2], microsecond=0)
+    dip_done = False
+
+    def dip_step():
+        try:
+            print("leader dip:", dip_check(api, clock(), sleep=sleep))
+        except Exception as e:
+            print("leader dip check failed:", A.scrub(e))
+
     try:
         print("pre-open:", preopen(api, sleep=sleep, clock=clock))
     except Exception as e:
@@ -418,6 +452,10 @@ def scan(api_factory=None, sleep=time.sleep, clock=now_ist):
                 except Exception as e:
                     print("reversal check failed:", A.scrub(e))
                 now = clock()
+        if not dip_done and now >= dip_at:
+            dip_done = True
+            dip_step()
+            now = clock()
         hm = now.strftime("%H:%M")
         if hm >= SCAN_END:
             break
@@ -434,6 +472,8 @@ def scan(api_factory=None, sleep=time.sleep, clock=now_ist):
             r = cycle(api, toks, st, ledger, liq, groups, now, pq, pc, sleep=sleep)
             if r != "closed":
                 dawn_step()
+                if dip_done:
+                    dip_step()
             errors = 0
             if r == "closed":
                 print("market closed today")
@@ -452,7 +492,9 @@ def scan(api_factory=None, sleep=time.sleep, clock=now_ist):
         nxt = max(nxt, now)      # a cycle that overran is followed by the next one straight away
         if not rev_done and now < rev_at < nxt:
             nxt = rev_at
-        sleep(max(1 if nxt == rev_at else 5, (nxt - now).total_seconds()))
+        if not dip_done and now < dip_at < nxt:
+            nxt = dip_at
+        sleep(max(1 if nxt in (rev_at, dip_at) else 5, (nxt - now).total_seconds()))
     st_live = jload("reclaim_live.json", {})
     st_live.update(status="done", note="The morning scan has finished. Open trades are followed until 15:05.")
     jsave("reclaim_live.json", st_live)
