@@ -37,8 +37,8 @@ def leave(st, p, price, why, day):
                              pnl=round(float(pnl), 2), pct=round(float(pnl / (p["qty"] * p["entry"]) * 100), 2), days=int((pd.Timestamp(day) - pd.Timestamp(p["entry_date"])).days), ls=p.get("ls")))
 
 
-def step(st, D, t, gm=None, log=False):
-    """Move the record through trading day t: sell and buy at the open, then mark at the close."""
+def step(st, D, t, gm=None, log=False, size=1.0):
+    """Move the record through trading day t: sell and buy at the open, then mark at the close. size: share of the normal place size for new buys, 0 buys nothing."""
     ix, S = D["c"].index, D["c"].columns
     day, on = str(ix[t].date()), bool(D["on"].iloc[t - 1])
     col = D["_col"]
@@ -62,7 +62,7 @@ def step(st, D, t, gm=None, log=False):
             P._log(st, day, "sell", f"Sold {q['symbol']} at ₹{q['exit']:,.2f}, {'+' if q['pnl'] >= 0 else '-'}₹{abs(q['pnl']):,.0f} after costs: " +
                    dict(rank="it left the top fifth", market="the market check turned off", data="price reset by a split or demerger")[q["reason"]])
     st["positions"] = keep
-    if on and ix[t].isocalendar()[:2] != ix[t - 1].isocalendar()[:2]:                         # first session of a new week
+    if on and size > 0 and ix[t].isocalendar()[:2] != ix[t - 1].isocalendar()[:2]:                         # first session of a new week
         value = st["cash"] + sum(p["qty"] * p["last"] for p in keep)
         held = {p["symbol"] for p in keep}
         for s in picks(D, t - 1):
@@ -71,8 +71,9 @@ def step(st, D, t, gm=None, log=False):
             j = col[s]
             if s in held or not np.isfinite(o[j]) or not h[j] > l[j] or not np.isfinite(c[j]) or abs(o[j] / pc[j] - 1) > 0.35 or abs(c[j] / pc[j] - 1) > 0.35:
                 continue
-            money = min(value / SLOTS, st["cash"] / (1 + COST / 2))
-            if money < value / SLOTS / 2:
+            want = value * size / SLOTS
+            money = min(want, st["cash"] / (1 + COST / 2))
+            if money < want / 2:
                 break
             qty = int(money // o[j])
             if qty < 1:

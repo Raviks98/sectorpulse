@@ -321,6 +321,15 @@ def main():
                 rep.update(generated=now.strftime("%d %b %Y, %H:%M IST"), ts=int(now.timestamp()))
                 run.dump(name, rep)
                 print(name, rep["summary"])
+        try:
+            import combo
+            rep = combo.replay(D, combo.past_dips(run.OUT), GM)
+            if rep:
+                rep.update(generated=now.strftime("%d %b %Y, %H:%M IST"), ts=int(now.timestamp()))
+                run.dump("combo_replay.json", rep)
+                print("combo_replay.json", rep["summary"], rep["compare"])
+        except Exception as ex:
+            print("weekly + dip replay skipped:", ex)
         del D
     except Exception as ex:
         print("weekly leaders and dawn auction replay skipped:", ex)
