@@ -12,18 +12,30 @@ concurrency:
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - run: pip install "pandas>=2.2" "numpy>=1.26" pyarrow
+          cache: pip
+      - run: pip install -r requirements.txt pyarrow
       - name: Get the saved ten years of daily bars
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh run download 50131710380 -n alpha-daily -D /tmp/bars
-      - run: python research/leaders_lab.py /tmp/bars/alpha_daily.parquet
+      - uses: actions/cache@v4
+        with:
+          path: /tmp/m5
+          key: m5-${{ github.run_id }}
+          restore-keys: m5-
+      - name: Run the stage named in research/stage.json
+        env:
+          ANGEL_API_KEY: ${{ secrets.ANGEL_API_KEY }}
+          ANGEL_CLIENT_CODE: ${{ secrets.ANGEL_CLIENT_CODE }}
+          ANGEL_PIN: ${{ secrets.ANGEL_PIN }}
+          ANGEL_TOTP_SECRET: ${{ secrets.ANGEL_TOTP_SECRET }}
+        run: python research/leaders_lab.py /tmp/bars/alpha_daily.parquet
       - name: Save the result on this branch only
         run: |
           git config user.name "github-actions"
