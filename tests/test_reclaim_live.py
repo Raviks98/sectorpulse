@@ -7,6 +7,17 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "backend"))
 import reclaim_data as D
 import reclaim_live as L
 
+import pytest
+import reclaim as R
+
+
+@pytest.fixture(autouse=True)
+def entry_filters_off(monkeypatch):
+    """The fixtures trade near 100 rupees, so the entry filters are switched off unless a test sets them."""
+    for k, v in dict(min_entry=0.0, up_min=-99.0, up_max=99.0, vol_max=99.0).items():
+        monkeypatch.setitem(R.P, k, v)
+
+
 IST = D.IST
 DAY = "2026-12-18"
 BASE = [(100, 101, 99.5, 100.5, 10000), (100.4, 100.9, 100.1, 100.7, 3000), (100.7, 100.95, 100.4, 100.8, 3000),
@@ -170,3 +181,22 @@ def test_feed_date_parsing():
     snap = {"A": dict(t="18-Dec-2026 09:41:00"), "B": dict(t="18-Dec-2026 09:41:02"), "C": dict(t="17-Dec-2026 15:30:00"), "D": dict(t=None)}
     assert L.feed_date(snap) == dt.date(2026, 12, 18)
     assert L.feed_date({"A": dict(t="garbage")}) is None
+
+
+def test_a_trigger_outside_the_entry_filters_is_not_saved(tmp_path, monkeypatch):
+    # AAA triggers at 9:35 with an entry of 102.6, 3.6% above the previous close of 99
+    for up_max, want in ((3.0, 0), (4.0, 1)):
+        toks = setup(tmp_path, monkeypatch)
+        monkeypatch.setitem(R.P, "up_max", up_max)
+        api, st, ledger = FakeApi(), L.new_state(DAY), []
+        for h, m in ((9, 20), (9, 25), (9, 30), (9, 35), (9, 40), (9, 45)):
+            assert run_cycle(api, toks, st, ledger, at(h, m)) == "ok"
+        assert len(ledger) == want and "AAA" in st["consumed"]
+
+
+def test_low_priced_stocks_are_not_followed(tmp_path, monkeypatch):
+    monkeypatch.setitem(R.P, "min_entry", 500.0)
+    snap = {"LOW": dict(ltp=480.0, high=481.0, vol=1e5), "OK": dict(ltp=510.0, high=511.0, vol=1e5)}
+    st = L.new_state(DAY)
+    st["fh"] = {"LOW": 470.0, "OK": 500.0}
+    assert L.pick_candidates(snap, st, {})[0] == ["OK"]

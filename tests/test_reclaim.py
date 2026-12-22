@@ -5,6 +5,9 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "backend"))
 import reclaim as rc
 
 
+OFF = dict(min_entry=0.0, up_min=-99.0, up_max=99.0, vol_max=99.0)   # entry filters off, the fixtures trade near 100
+
+
 def sig(bars, p=None, prev_close=99.0):
     return rc.day_signal(bars, p, prev_close)
 
@@ -111,14 +114,14 @@ def _day(day, vol=1.0):
 def test_liquidity_floor_and_history_needed():
     days = ["2026-12-%02d" % d for d in range(1, 12)]
     big = sum([_day(d, 5000) for d in days], [])
-    out, gaps, avg = rc.trades_for_stock("AAA", big, "2026-12-01")
+    out, gaps, avg = rc.trades_for_stock("AAA", big, "2026-12-01", OFF)
     # needs 5 earlier sessions: first trade on the 6th day
     assert [t["d"] for t in out][0] == days[5] and len(out) == 6
     assert avg > 1.0
     small = sum([_day(d, 1) for d in days], [])
-    assert rc.trades_for_stock("BBB", small, "2026-12-01")[0] == []
+    assert rc.trades_for_stock("BBB", small, "2026-12-01", OFF)[0] == []
     # candles before the start date only feed the average
-    out2, _, _ = rc.trades_for_stock("AAA", big, "2026-12-08")
+    out2, _, _ = rc.trades_for_stock("AAA", big, "2026-12-08", OFF)
     assert [t["d"] for t in out2] == days[7:]
 
 
@@ -168,3 +171,22 @@ def test_day_dead_flags_days_that_can_no_longer_trigger():
     assert rc.day_dead(bars, prev_close=99.0)
     assert not rc.day_dead(mk("2026-12-18", BASE[:3]), prev_close=99.0)
     assert rc.day_dead(mk("2026-12-18", BASE[:3]), prev_close=101.0)
+
+
+def test_entry_filters():
+    ok = rc.entry_ok
+    assert ok(510.0, 500.0, 4.0)
+    assert not ok(499.9, 490.0, 4.0)             # price floor
+    assert not ok(507.0, 500.0, 4.0)             # only 1.4% up
+    assert ok(507.5, 500.0, 4.0)                 # 1.5% is in
+    assert not ok(515.0, 500.0, 4.0)             # 3% is out
+    assert not ok(510.0, 500.0, 8.0) and ok(510.0, 500.0, 7.9)
+    assert not ok(510.0, None, 4.0) and not ok(None, 500.0, 4.0)
+
+
+def test_replay_applies_the_entry_filters():
+    days = ["2026-12-%02d" % d for d in range(1, 9)]
+    big = sum([_day(d, 5000) for d in days], [])      # entry 102.6, 3.4% above the previous close of 99.2
+    assert rc.trades_for_stock("AAA", big, "2026-12-01")[0] == []
+    assert rc.trades_for_stock("AAA", big, "2026-12-01", dict(min_entry=100.0, up_max=3.5))[0]
+    assert rc.trades_for_stock("AAA", big, "2026-12-01", dict(min_entry=100.0))[0] == []

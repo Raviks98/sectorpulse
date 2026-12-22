@@ -6,6 +6,16 @@ import sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "backend"))
 import reclaim_bt as B
 import reclaim_data as D
+import pytest
+import reclaim as R
+
+
+@pytest.fixture(autouse=True)
+def entry_filters_off(monkeypatch):
+    """The fixtures trade near 100 rupees, so the entry filters are switched off unless a test sets them."""
+    for k, v in dict(min_entry=0.0, up_min=-99.0, up_max=99.0, vol_max=99.0).items():
+        monkeypatch.setitem(R.P, k, v)
+
 
 BASE = [(100, 101, 99.5, 100.5, 10000), (100.4, 100.9, 100.1, 100.7, 3000), (100.7, 100.95, 100.4, 100.8, 3000),
         (100.8, 101.0, 100.5, 100.9, 3000), (100.9, 102.6, 100.8, 102.5, 8000), (102.6, 107.0, 102.5, 105.5, 3000)]
@@ -115,3 +125,14 @@ def test_secrets_missing_returns_error(tmp_path, monkeypatch):
     for k in ("ANGEL_API_KEY", "ANGEL_CLIENT_CODE", "ANGEL_PIN", "ANGEL_TOTP_SECRET"):
         monkeypatch.delenv(k, raising=False)
     assert B.run(universe={"AAA": "1"}) == 1
+
+
+def test_a_fixed_list_is_never_touched(tmp_path, monkeypatch):
+    setup(tmp_path, monkeypatch)
+    st = B.new_state(dt.date(2026, 12, 18))
+    st.update(fixed=True, note="chosen", complete=True)
+    (tmp_path / "reclaim_state.json").write_text(json.dumps(st))
+    (tmp_path / "reclaim_trades.json").write_text('{"trades":[]}')
+    api = FakeApi({"1": 5000})
+    assert B.run(api_factory=lambda: api, universe={"AAA": "1"}, sleep=lambda x: None, today=dt.date(2026, 12, 18)) == 3
+    assert api.calls == 0 and not (tmp_path / "reclaim_bt.json").exists()
