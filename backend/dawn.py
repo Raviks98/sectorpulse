@@ -1,0 +1,119 @@
+"""Dawn Auction: a paper record of one intraday rule.
+
+The evening before: list the leaders (RS 80 or more, above the 200-day average, 20 crore or more traded a day, price 50 or more).
+Only when the average liquid stock has fallen 1.62% or more over the last 5 days, leave a buy limit in the opening auction for each,
+at the last close less 0.75 times the stock's usual daily range. A stock is bought at the auction price when it opens at or under its limit,
+at most 5 a day, the deepest gap first. It is sold when it reaches the last close again, otherwise at the end of the day.
+Costs: 0.2% a trade. 20,000 rupees a trade. The rule was fixed on data up to 2022 before later years were opened.
+  replay(D)        - every past trade, for Results Lab
+  live_update(...) - the same steps on every real scan, state in docs/data/dawn.json"""
+import numpy as np
+import pandas as pd
+
+import portfolio as P
+import weekly_pf as W
+
+VER, CUT, DEPTH, SLOTS, PER, COST = 1, -0.01621, 0.75, 5, 20000, 0.002
+CAP = SLOTS * PER
+RULE = dict(cut_pct=round(CUT * 100, 3), depth=DEPTH, slots=SLOTS, per=PER, capital=CAP, cost_pct=COST * 100, rs=80, min_value_cr=20, min_price=50)
+
+
+def leaders_on(D, t):
+    """Which stocks may be bought on the morning after day t."""
+    return D["elig"].iloc[t] & ~D["jump"].iloc[t] & (D["rs"].iloc[t] >= 80) & (D["c"].iloc[t] > D["ma200"].iloc[t]) & (D["val"].iloc[t] >= 20)
+
+
+def switch(D, t):
+    return bool(D["m5"].iloc[t] <= CUT)
+
+
+def trades(D, t, gm=None, done=True):
+    """The trades of day t. done False: the day is still running, so a trade that has not reached its target stays open."""
+    pc, a, o, h, l, c = D["c"].iloc[t - 1], D["atr"].iloc[t - 1], *(D[k].iloc[t] for k in ("o", "h", "l", "c"))
+    gap = (o / pc - 1) / a
+    ok = leaders_on(D, t - 1) & (gap <= -DEPTH) & c.notna() & ((h > l) | (not done)) & ((c / pc - 1).abs() <= 0.35)
+    out = []
+    for s in gap[ok].sort_values(kind="stable").index:
+        if len(out) >= SLOTS:
+            break
+        qty = int(PER // o[s])
+        if qty < 1:
+            continue
+        hit = bool(h[s] >= pc[s])
+        x = float(pc[s] if hit else c[s])
+        net = x / o[s] - 1 - COST
+        out.append(dict(symbol=s, group=(gm or {}).get(s, ""), date=str(D["c"].index[t].date()), limit=round(float(pc[s] * (1 - DEPTH * a[s])), 2), entry=round(float(o[s]), 2), target=round(float(pc[s]), 2),
+                        exit=round(x, 2), qty=qty, gap=round(float((o[s] / pc[s] - 1) * 100), 2), reason="target" if hit else "close" if done else "open", pct=round(float(net * 100), 2),
+                        pnl=round(float(net * qty * o[s]), 2), rs=int(round(D["rs"][s].iloc[t - 1]))))
+    return out
+
+
+def summary(C, curve):
+    m = P.metrics([dict(pnl=c["pnl"], reason=c["reason"], days=0) for c in C], curve) if C else {}
+    w, x = sum(c["pct"] for c in C if c["pct"] > 0), -sum(c["pct"] for c in C if c["pct"] <= 0)
+    v = np.array([e[1] for e in curve], float) if curve else np.array([CAP], float)
+    return dict(trades=len(C), days=len({c["date"] for c in C}), wins=sum(c["pct"] > 0 for c in C), win_rate=round(sum(c["pct"] > 0 for c in C) / len(C) * 100, 1) if C else None, pf=round(w / x, 2) if x else None,
+                avg_pct=round((w - x) / len(C), 2) if C else None, avg_win=m.get("avg_win"), avg_loss=m.get("avg_loss"), total_pnl=round(sum(c["pnl"] for c in C), 0), ret_pct=round(sum(c["pnl"] for c in C) / CAP * 100, 1),
+                targets=sum(c["reason"] == "target" for c in C), max_dd=round(float((np.maximum.accumulate(v) - v).max()), 0), max_dd_pct=round(float((np.maximum.accumulate(v) - v).max() / CAP * 100), 1))
+
+
+def curve_of(C, start):
+    out, tot = [[start, CAP]], float(CAP)
+    for d, g in pd.DataFrame(C).groupby("date").pnl if C else []:
+        tot += float(g.sum())
+        out.append([d, round(tot, 0)])
+    return out
+
+
+def replay(D, gm=None):
+    ix = D["c"].index
+    C, on, n = [], 0, 0
+    first = max(int(np.argmax(D["rs"].notna().sum(axis=1).values >= 100)), int(ix.searchsorted(pd.Timestamp("2018-01-01"))), 1) + 1
+    for t in range(first, len(ix)):
+        n += 1
+        if switch(D, t - 1):
+            on += 1
+            C += trades(D, t, gm)
+    if not C:
+        return None
+    s0 = str(ix[first].date())
+    by = []
+    for y in sorted({c["date"][:4] for c in C} | {str(d.year) for d in ix[first:]}):
+        q = [c for c in C if c["date"][:4] == y]
+        s = summary(q, curve_of(q, y))
+        by.append(dict(year=y, trades=len(q), win=s["win_rate"], pf=s["pf"], avg=s["avg_pct"], pnl=s["total_pnl"]))
+    parts = []
+    for nm, note, q in (("Years used to choose the rule", "flattering", [c for c in C if c["date"] < W.UNSEEN]), ("Years not seen before", "the fair test", [c for c in C if c["date"] >= W.UNSEEN])):
+        if q:
+            parts.append(dict(name=nm, note=note, start=q[0]["date"], end=q[-1]["date"], **summary(q, curve_of(q, q[0]["date"]))))
+    return dict(ver=VER, rule=RULE, start=s0, end=str(ix[-1].date()), sessions=n, on_days=on, summary=summary(C, curve_of(C, s0)), parts=parts, by_year=by, curve=curve_of(C, s0), trades=C[::-1])
+
+
+def live_update(path, D, fin, now, gm=None):
+    ix = D["c"].index
+    end = len(ix) - 1 if fin else len(ix) - 2
+    st = P.load(path)
+    if not st or st.get("ver") != VER:
+        st = dict(ver=VER, rule=RULE, started=str(ix[end].date()), last_date=str(ix[end].date()), closed=[], days=[])
+    for t in range(1, end + 1):
+        day = str(ix[t].date())
+        if day <= st["last_date"]:
+            continue
+        on = switch(D, t - 1)
+        C = trades(D, t, gm) if on else []
+        st["closed"] += C
+        st["days"].append(dict(date=day, m5=round(float(D["m5"].iloc[t - 1] * 100), 3), on=on, trades=len(C), pnl=round(sum(c["pnl"] for c in C), 0)))
+        st["last_date"] = day
+    del st["days"][:-120]
+    t = len(ix) - 1
+    on = switch(D, t - 1)
+    st["today"] = dict(date=str(ix[t].date()), on=on, m5=round(float(D["m5"].iloc[t - 1] * 100), 3), live=end < t, trades=trades(D, t, gm, done=end == t) if on else [])
+    q = leaders_on(D, end)
+    c, a = D["c"].iloc[end], D["atr"].iloc[end]
+    L = [dict(symbol=s, group=(gm or {}).get(s, ""), close=round(float(c[s]), 2), limit=round(float(c[s] * (1 - DEPTH * a[s])), 2), drop=round(float(DEPTH * a[s] * 100), 1), rs=int(round(D["rs"][s].iloc[end])),
+              qty=int(PER // (c[s] * (1 - DEPTH * a[s])))) for s in D["rs"].iloc[end][q].sort_values(ascending=False, kind="stable").index]
+    st["next"] = dict(after=str(ix[end].date()), on=switch(D, end), m5=round(float(D["m5"].iloc[end] * 100), 3), list=[x for x in L if x["qty"] > 0])
+    st["curve"] = curve_of(st["closed"], st["started"])
+    st["summary"] = summary(st["closed"], st["curve"])
+    st["updated"] = now.strftime("%d %b %Y, %H:%M IST")
+    return st

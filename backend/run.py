@@ -725,11 +725,6 @@ def intraday():
         print(tf, "symbols:", len(frames), "triggers:", len(out[tf]["triggers"]),
               "setting up:", len(out[tf]["setting_up"]))
     ledger.save(OUT / "ledger_intraday.json", ledger.prune(led, now))
-    try:
-        import portfolio
-        dump("portfolio_2h.json", portfolio.live_2h(OUT / "portfolio_2h.json", led, now))
-    except Exception as ex:
-        print("2h portfolio skipped:", ex)
     now = dt.datetime.now(IST)
     try:
         charts["generated"] = now.strftime("%d %b %Y, %H:%M IST")
@@ -865,6 +860,23 @@ def main():
         print("portfolio: open", sm["open_n"], "pending", sm["pending_n"], "closed", sm["trades"], "pnl", sm["total_pnl"])
     except Exception as ex:
         print("portfolio skipped:", ex)
+    try:
+        import panel
+        import weekly_pf
+        pfin = (now.date() > max(d.index[-1] for d in frames.values()).date()) or now.hour >= 16
+        D = panel.build(frames, 420)
+        wl = weekly_pf.live_update(OUT / "weekly_leaders.json", D, frames, bool(pfin), now, grp)
+        dump("weekly_leaders.json", wl)
+        print("weekly leaders: market", wl["market"]["on"], "open", len(wl["positions"]), "closed", len(wl["closed"]))
+        try:
+            import dawn
+            da = dawn.live_update(OUT / "dawn.json", D, bool(pfin), now, grp)
+            dump("dawn.json", da)
+            print("dawn auction: next on", da["next"]["on"], "list", len(da["next"]["list"]), "closed", len(da["closed"]))
+        except Exception as ex:
+            print("dawn auction skipped:", ex)
+    except Exception as ex:
+        print("weekly leaders and dawn auction skipped:", ex)
     try:
         import momentum
         now = dt.datetime.now(IST)

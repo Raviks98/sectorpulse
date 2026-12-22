@@ -277,6 +277,7 @@ def analyse(t, export=None, tf="1d"):
 def main():
     syms = run.universe("all")
     frames = run.fetch(syms, period=BT["period"])
+    everything = frames
     liquid = [s for s, d in frames.items() if (d.close * d.volume).tail(20).median() / 1e7 >= L["min_value_cr"]]
     frames = {s: frames[s] for s in liquid}
     cache = run.OUT / "groups_cache.json"
@@ -309,6 +310,20 @@ def main():
                   "max drawdown %", sm.get("max_dd_pct"))
     except Exception as ex:
         print("portfolio replay skipped:", ex)
+    try:
+        import dawn
+        import panel
+        import weekly_pf
+        D = panel.build(everything)
+        for name, fn in (("weekly_replay.json", weekly_pf.replay), ("dawn_replay.json", dawn.replay)):
+            rep = fn(D, GM)
+            if rep:
+                rep.update(generated=now.strftime("%d %b %Y, %H:%M IST"), ts=int(now.timestamp()))
+                run.dump(name, rep)
+                print(name, rep["summary"])
+        del D
+    except Exception as ex:
+        print("weekly leaders and dawn auction replay skipped:", ex)
     try:
         import momentum
         spath = run.OUT / "shares_cache.json"
