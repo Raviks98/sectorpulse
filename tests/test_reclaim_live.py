@@ -296,6 +296,7 @@ def test_dawn_auction_is_checked_at_the_open_and_then_only_followed(tmp_path, mo
         seen.append(now.strftime("%H:%M:%S"))
         return real(api, now, sleep=sleep)
     monkeypatch.setattr(L, "dawn_check", spy)
+    monkeypatch.setattr(L, "preopen", lambda *x, **k: "skipped")
     monkeypatch.setattr(L, "universe_tokens", lambda liq: {"AAA": "1"})
     monkeypatch.setattr(L, "reversal_check", lambda api, now, **k: True)
 
@@ -311,3 +312,30 @@ def test_dawn_auction_is_checked_at_the_open_and_then_only_followed(tmp_path, mo
     assert seen[0] == "09:15:08" and seen[1] <= "09:16:30" and asked[0] == ["AAA", "BBB", "CCC"] and all(a == ["AAA", "CCC"] for a in asked[1:])
     r = {x["symbol"]: x for x in L.jload("dawn_live.json", {})["trades"]}
     assert list(r) == ["AAA", "CCC"] and r["AAA"]["reason"] == "target" and r["AAA"]["exit"] == 100.0 and r["CCC"]["reason"] == "open"
+
+
+def test_preopen_names_the_deepest_moving_prices_and_ignores_yesterdays_open(tmp_path, monkeypatch):
+    setup(tmp_path, monkeypatch)
+    lst = [dict(symbol=s, group="G", close=100.0, limit=97.0, drop=3.0, rs=90, qty=206) for s in ("AAA", "BBB", "CCC", "DDD")]
+    L.jsave("dawn.json", dict(next=dict(on=True, after="2000-01-01", list=lst)))
+    monkeypatch.setattr(L.D, "load_universe", lambda *a, **k: {"AAA": "1", "BBB": "2", "CCC": "3", "DDD": "4"})
+    t = [at(8, 58, 0)]
+    seen = []
+
+    def snap(api, toks, pacer, sleep=None):
+        early = t[0] < at(9, 1, 0)
+        px = dict(AAA=94.0, BBB=99.0 if early else 96.5, CCC=0 if early else 95.0, DDD=99.0 if early else 98.0)     # AAA only ever shows yesterday's open
+        return {s: dict(open=px[s], high=0, low=0, ltp=100.0, prev=100.0, vol=0, t="18-Dec-2026 09:01:00") for s in toks}
+    monkeypatch.setattr(L.D, "snapshot", snap)
+    real = L.jsave
+    monkeypatch.setattr(L, "jsave", lambda n, o: (seen.append((t[0].strftime("%H:%M"), n, o.get("status"))), real(n, o)))
+
+    def slp(s):
+        t[0] += dt.timedelta(seconds=s)
+    out = L.preopen(object(), sleep=slp, clock=lambda: t[0])
+    r = L.jload("dawn_live.json", {})
+    assert "3 stocks" in out and r["status"] == "expected" and [p["symbol"] for p in r["picks"]] == ["CCC", "BBB"] and r["moving"] == 3 and r["under"] == 2
+    assert min(x[0] for x in seen if x[1] == "dawn_live.json") >= "09:00" and t[0] >= at(9, 12, 0) and t[0] < at(9, 13, 0)
+    p = L.jload("dawn_probe.json", {})
+    assert len(p["times"]) == len(p["open"]["BBB"]) > 20
+    assert L.preopen(object(), sleep=slp, clock=lambda: at(9, 14, 0)) == "not needed"
