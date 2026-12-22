@@ -734,12 +734,39 @@ def intraday():
     dump("intraday.json", dict(generated=now.strftime("%d %b %Y, %H:%M IST"), ts=int(now.timestamp()), symbols=len(syms), setups=out))
 
 
+def last_status():
+    try:
+        return json.loads((OUT / "data.json").read_text())["status"]
+    except Exception:
+        return {}
+
+
+def incomplete(frames, n_liquid, old, today):
+    """Why this scan must not replace the published one, or None. The price or stock list source sometimes answers with a fraction of the stocks, or
+    without the latest session (seen just after midnight), and every signal for the next morning is built on it. Stops objecting after 4 days."""
+    try:
+        d0 = dt.datetime.strptime(old["data_date"], "%d %b %Y").date()
+        n0 = int(old["symbols"])
+    except (KeyError, TypeError, ValueError):
+        return None
+    if (today - d0).days > 4:
+        return None
+    if not frames or n_liquid < 0.5 * n0:
+        return f"only {n_liquid} stocks, the last scan had {n0}"
+    if sum(any(t.date() == d0 for t in d.index[-6:]) for d in frames.values()) < 0.5 * len(frames):
+        return f"the session of {d0} is missing for most stocks"
+    return None
+
+
 def main():
     syms = universe(CFG.get("scan_universe", "all"))
     frames = fetch(syms, period="5y")
     liquid = {s for s, d in frames.items()
               if (d.close * d.volume).tail(20).median() / 1e7 >= L["min_value_cr"]}
     print("fetched", len(frames), "liquid", len(liquid))
+    why = incomplete(frames, len(liquid), last_status(), dt.datetime.now(IST).date())
+    if why:
+        raise SystemExit("scan not published, the last good data stays: " + why)
     grp = groups(sorted(liquid))
     setups, tags = {}, {}
     prof, nowp = load_profile(), dt.datetime.now(IST)
