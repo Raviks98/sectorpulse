@@ -135,3 +135,17 @@ def test_dawn_does_nothing_when_the_market_is_not_weak(fr):
     D = panel.build(fr)
     on = [t for t in range(260, N) if dawn.switch(D, t - 1)]
     assert {t["date"] for t in (dawn.replay(D) or dict(trades=[]))["trades"]} <= {str(IX[t].date()) for t in on} if on else True
+
+
+def test_dawn_quick_check_matches_the_full_scan_and_refuses_bad_lists(tmp_path):
+    fr, q = weak_day()
+    eve = dawn.live_update(tmp_path / "d.json", panel.build({s: d.iloc[:-1] for s, d in fr.items()}, 420), True, NOW)["next"]
+    full = dawn.trades(panel.build(fr), N - 1, done=False)
+    snap = {s: dict(open=d.open.iloc[-1], high=d.high.iloc[-1], ltp=d.close.iloc[-1], prev=d.close.iloc[-2]) for s, d in fr.items()}
+    res = dawn.from_quotes(eve, snap, NOW)
+    key = lambda T: [(t["symbol"], t["entry"], t["target"], t["reason"], t["qty"], t["limit"]) for t in sorted(T, key=lambda t: t["symbol"])]
+    assert res["status"] == "live" and key(res["trades"]) == key(full)
+    split = {s: {**x, "prev": x["prev"] / 2, "open": x["open"] / 2} if s == q[0] else x for s, x in snap.items()}
+    assert q[0] not in {t["symbol"] for t in dawn.from_quotes(eve, split, NOW)["trades"]}
+    assert dawn.from_quotes(eve, {s: {**x, "prev": x["prev"] * 1.03} for s, x in snap.items()}, NOW)["status"] == "old_list"
+    assert dawn.from_quotes(eve, {}, NOW)["status"] == "no_data" and dawn.from_quotes(dict(eve, on=False), snap, NOW)["status"] == "off"

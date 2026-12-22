@@ -274,3 +274,40 @@ def test_a_whole_morning_keeps_the_five_minute_beat_and_checks_the_reversal_once
     mins = [x[:5] for x in starts]
     want = [f"{(560 + 5 * i) // 60:02d}:{(560 + 5 * i) % 60:02d}" for i in range(16)]    # 9:20 to 10:35
     assert mins == want
+
+
+def test_dawn_auction_is_checked_at_the_open_and_then_only_followed(tmp_path, monkeypatch):
+    setup(tmp_path, monkeypatch)
+    lst = [dict(symbol=s, group="G", close=100.0, limit=97.0, drop=3.0, rs=90, qty=200) for s in ("AAA", "BBB", "CCC")]
+    L.jsave("dawn.json", dict(next=dict(on=True, after="2000-01-01", list=lst)))
+    monkeypatch.setattr(L.D, "load_universe", lambda *a, **k: {"AAA": "1", "BBB": "2", "CCC": "3"})
+    px = {"AAA": [95.0, 96.0, 95.5], "BBB": [98.0, 99.0, 98.5], "CCC": [96.5, 97.0, 96.8]}
+    asked = []
+
+    def snap(api, toks, pacer, sleep=None):
+        asked.append(sorted(toks))
+        return {s: dict(open=px[s][0], high=px[s][1], low=90.0, ltp=px[s][2], prev=100.0, vol=1, t=None) for s in toks}
+    monkeypatch.setattr(L.D, "snapshot", snap)
+    t = [at(9, 9, 0)]
+    seen = []
+    real = L.dawn_check
+
+    def spy(api, now, sleep=None):
+        seen.append(now.strftime("%H:%M:%S"))
+        return real(api, now, sleep=sleep)
+    monkeypatch.setattr(L, "dawn_check", spy)
+    monkeypatch.setattr(L, "universe_tokens", lambda liq: {"AAA": "1"})
+    monkeypatch.setattr(L, "reversal_check", lambda api, now, **k: True)
+
+    def cyc(*a, **k):
+        t[0] += dt.timedelta(seconds=60)
+        px["AAA"] = [95.0, 100.5, 94.0]
+        return "ok"
+    monkeypatch.setattr(L, "cycle", cyc)
+
+    def slp(s):
+        t[0] += dt.timedelta(seconds=s)
+    assert L.scan(api_factory=lambda: object(), sleep=slp, clock=lambda: t[0]) == 0
+    assert seen[0] == "09:15:08" and seen[1] <= "09:16:30" and asked[0] == ["AAA", "BBB", "CCC"] and all(a == ["AAA", "CCC"] for a in asked[1:])
+    r = {x["symbol"]: x for x in L.jload("dawn_live.json", {})["trades"]}
+    assert list(r) == ["AAA", "CCC"] and r["AAA"]["reason"] == "target" and r["AAA"]["exit"] == 100.0 and r["CCC"]["reason"] == "open"
