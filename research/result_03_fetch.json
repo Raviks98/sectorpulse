@@ -1,0 +1,17 @@
+{
+"signals": 1640,
+"saved": 778,
+"with_candles": 770,
+"by_year": {
+"2020": 223,
+"2021": 151,
+"2019": 74,
+"2018": 134,
+"2022": 188
+},
+"failed": 11,
+"errors": {
+"DataException: Couldn't parse the JSON response received from the serv": 10,
+"Too many requests AB1021": 1
+}
+}
