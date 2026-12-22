@@ -856,9 +856,10 @@ def main():
     except Exception as ex:
         print("ledger skipped:", ex)
     try:
-        import portfolio
+        import agrade_pf
+        import leaders
         pfin = (now.date() > max(d.index[-1] for d in frames.values()).date()) or now.hour >= 16
-        pst = portfolio.live_update(OUT / "portfolio.json", setups, frames, stance, bool(pfin), now)
+        pst = agrade_pf.live_update(OUT / "portfolio.json", setups, frames, stance, bool(pfin), now, leaders.latest(frames))
         dump("portfolio.json", pst)
         sm = pst["summary"]
         print("portfolio: open", sm["open_n"], "pending", sm["pending_n"], "closed", sm["trades"], "pnl", sm["total_pnl"])

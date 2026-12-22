@@ -299,8 +299,8 @@ def main():
             print(tf, "trades", len(sub))
     now = dt.datetime.now(run.IST)
     try:
-        import portfolio
-        rep = portfolio.replay(t, frames, GM) if len(t) else None
+        import agrade_pf
+        rep = agrade_pf.replay(t, frames, GM) if len(t) else None
         if rep:
             rep.update(generated=now.strftime("%d %b %Y, %H:%M IST"), ts=int(now.timestamp()))
             run.dump("portfolio_replay.json", rep)
