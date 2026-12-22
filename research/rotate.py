@@ -26,7 +26,7 @@ def scores(D):
 def sim(D, ok, week, score, on, slots, stop, market, start, end, cost=COST, delay=0):
     idx = D["c"].index
     o, h, l, c = (D[k].values for k in ("o", "h", "l", "c"))
-    cl, a, bad = D["c"].ffill(limit=30).values, D["atr"].values, D["bad"].values
+    cl, a, bad = D["c"].ffill().values, D["atr"].values, D["bad"].values
     sc = score.values
     rk = score.where(D["elig"]).rank(axis=1, pct=True).values
     okv = ok.values

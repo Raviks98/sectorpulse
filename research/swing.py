@@ -48,7 +48,7 @@ def prep(D):
 def sim(D, E, X, entry, ex, filt, start, end):
     idx = D["c"].index
     o, h, l, c = (D[k].values for k in ("o", "h", "l", "c"))
-    cl = D["c"].ffill(limit=30).values
+    cl = D["c"].ffill().values
     a, bad = D["atr"].values, D["bad"].values
     sig, sc = E[entry][0].values, E[entry][1].values
     ma20, ma50, rk, on = D["ma20"].values, X["ma50"].values, X["rank"].values, X["on"]
