@@ -1,0 +1,159 @@
+{
+"NIFTY": {
+"rows": 836971,
+"first": "2017-12-01 09:15:00",
+"last": "2026-12-23 15:29:00",
+"failed": [],
+"days_by_year": {
+"2017": 20,
+"2018": 246,
+"2019": 245,
+"2020": 252,
+"2021": 248,
+"2022": 248,
+"2023": 246,
+"2024": 249,
+"2025": 249,
+"2026": 242
+},
+"bars_a_day": 375.0
+},
+"BANKNIFTY": {
+"rows": 829772,
+"first": "2017-12-01 09:15:00",
+"last": "2026-12-23 15:29:00",
+"failed": [
+"2020-01-15"
+],
+"days_by_year": {
+"2017": 20,
+"2018": 246,
+"2019": 245,
+"2020": 233,
+"2021": 248,
+"2022": 248,
+"2023": 246,
+"2024": 249,
+"2025": 249,
+"2026": 242
+},
+"bars_a_day": 375.0
+},
+"fo_2018": {
+"asked": 261,
+"got": 246,
+"failed": 0,
+"examples": [],
+"minutes": 27.4,
+"rows": 55114,
+"sessions": 246,
+"lots": null
+},
+"fo_2019": {
+"asked": 261,
+"got": 244,
+"failed": 0,
+"examples": [],
+"minutes": 27.8,
+"rows": 80406,
+"sessions": 244,
+"lots": null
+},
+"fo_2020": {
+"asked": 262,
+"got": 250,
+"failed": 0,
+"examples": [],
+"minutes": 28.1,
+"rows": 88458,
+"sessions": 250,
+"lots": null
+},
+"fo_2021": {
+"asked": 261,
+"got": 247,
+"failed": 0,
+"examples": [],
+"minutes": 28.6,
+"rows": 149174,
+"sessions": 247,
+"lots": null
+},
+"fo_2022": {
+"asked": 260,
+"got": 248,
+"failed": 0,
+"examples": [],
+"minutes": 29.2,
+"rows": 182703,
+"sessions": 248,
+"lots": null
+},
+"fo_2023": {
+"asked": 260,
+"got": 245,
+"failed": 0,
+"examples": [],
+"minutes": 29.6,
+"rows": 187768,
+"sessions": 245,
+"lots": null
+},
+"fo_2024": {
+"asked": 262,
+"got": 246,
+"failed": 0,
+"examples": [],
+"minutes": 30.0,
+"rows": 219800,
+"sessions": 246,
+"lots": {
+"min": {
+"BANKNIFTY": 15.0,
+"NIFTY": 25.0
+},
+"max": {
+"BANKNIFTY": 30.0,
+"NIFTY": 75.0
+}
+}
+},
+"fo_2025": {
+"asked": 261,
+"got": 248,
+"failed": 0,
+"examples": [],
+"minutes": 30.3,
+"rows": 174908,
+"sessions": 248,
+"lots": {
+"min": {
+"BANKNIFTY": 15,
+"NIFTY": 25
+},
+"max": {
+"BANKNIFTY": 35,
+"NIFTY": 75
+}
+}
+},
+"fo_2026": {
+"asked": 255,
+"got": 239,
+"failed": 0,
+"examples": [],
+"minutes": 30.6,
+"rows": 174218,
+"sessions": 239,
+"lots": {
+"min": {
+"BANKNIFTY": 30,
+"NIFTY": 65
+},
+"max": {
+"BANKNIFTY": 30,
+"NIFTY": 65
+}
+}
+}
+}
