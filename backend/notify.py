@@ -1,6 +1,6 @@
 """Telegram alerts for new paper trades. It only reads the files the scans save, so no rule is changed by it. Educational use only.
 
-  morning(out, now)  Dawn Auction (expected list before the open, then the trades), 9:30 Leader Dip and 9:15 Reclaim; also their exits; called inside the morning scan and the follow-up
+  morning(out, now)  Dawn Auction (expected list before the open, then the trades), 9:30 Leader Dip, 9:15 Reclaim and Intraday Reversal; also their exits; called inside the morning scan and the follow-up
   reminder, summary  what is still open at 15:00, and the day's result after the close; called by the follow-up (reclaim_live.py follow)
   daily(out, now)    A-Grade Setups (Daily) and Weekly Leaders; called after each full scan, finds something only once a day's bar is final
   riders(out, now)   Results Riders: the evening's buys and sells, then the opening prices the next morning; own list telegram_riders.json
@@ -115,6 +115,13 @@ def unsent(path, rows, key):
     return [r for r in rows if key(r) not in sent]
 
 
+def reversal_today(out, today):
+    """(today's reading, open trades, closed trades) of the Intraday Reversal. reversal_now.json is the copy the follow-up takes from GitHub, because the Market loop writes the exits."""
+    st = load(out / "reversal_now.json") or load(out / "reversal.json")
+    td = st.get("today") or {}
+    return td if td.get("date") == today else {}, [t for t in st.get("open", []) if t["date"] == today], [t for t in st.get("closed", []) if t["date"] == today]
+
+
 def day_trades(out, now):
     """Every intraday paper trade of today in one shape. pct and pnl are after costs; a Reclaim trade counts as 20,000 rupees like the other two.
     Dawn Auction and 9:30 Leader Dip trades end at the close, so they are done once their prices were taken at 15:36 or later."""
@@ -136,6 +143,14 @@ def day_trades(out, now):
             why = dict(target="🎯 Target hit", stop="🔴 Stop hit", eod="⏰ Closed at the 15:05 cut-off").get(e["st"], "Still open")
             T.append(dict(key="reclaimout:" + e["id"], setup="9:15 Reclaim", symbol=e["s"], group=e.get("grp"), entry=e["entry"], exit=e["exit"], pct=pct, pnl=20000 * pct / 100,
                           done=bool(e.get("done")), why=why + (f" in the {esc(e.get('exit_t'))} candle" if e["st"] in ("target", "stop") else "")))
+    _, live, closed = reversal_today(out, today)
+    for t in live:
+        p = t.get("last") or t["entry"]
+        net = p / t["entry"] - 1.002
+        T.append(dict(key=f"revout:{today}:{t['symbol']}", setup="Intraday Reversal", symbol=t["symbol"], group=None, entry=t["entry"], exit=p, pct=net * 100, pnl=net * t["qty"] * t["entry"], done=False, why="Still open"))
+    for t in closed:
+        T.append(dict(key=f"revout:{today}:{t['symbol']}", setup="Intraday Reversal", symbol=t["symbol"], group=None, entry=t["entry"], exit=t["exit"], pct=t["net_pct"] * 100, pnl=t["pnl"], done=True,
+                      why="⏰ Closed at the 15:15 cut-off" + (". No 15:15 price came, so the last known price was used" if t.get("note") else "")))
     return T
 
 
@@ -166,8 +181,13 @@ def reminder(out=OUT, now=None, post=send):
     text = f"⏰ <b>SQUARE-OFF REMINDER</b>\n{len(left)} trade{'s' * (len(left) != 1)} still open\n\n" + "\n\n".join(
         f"<b>{esc(t['symbol'])}</b> · {t['setup']}\nLast {rs(t['exit'])}  ({t['pct']:+.1f}% after costs)" for t in left)
     text += "\n\n🚪 " + " ".join(x for x in ("9:15 Reclaim exits at 15:05." if any(t["setup"] == "9:15 Reclaim" for t in left) else "",
-                                          "Dawn Auction and 9:30 Leader Dip exit at the close." if any(t["setup"] != "9:15 Reclaim" for t in left) else "") if x) + FOOT
+                                          "Intraday Reversal exits at 15:15." if any(t["setup"] == "Intraday Reversal" for t in left) else "",
+                                          "Dawn Auction and 9:30 Leader Dip exit at the close." if any(t["setup"] in ("Dawn Auction", "9:30 Leader Dip") for t in left) else "") if x) + FOOT
     return once(out / "telegram_morning.json", [([f"reminder:{today}"], text)], today, post)
+
+
+def summary_key(today, T):
+    return f"summary:{today}:{sum(t['done'] for t in T)}"           # a trade that finished later gives an updated summary
 
 
 def summary(out=OUT, now=None, post=send):
@@ -178,14 +198,14 @@ def summary(out=OUT, now=None, post=send):
     today, D = now.date().isoformat(), [t for t in T if t["done"]]
     win = sum(t["pct"] > 0 for t in D)
     text = f"📋 <b>DAY SUMMARY</b> · {now.strftime('%d %b')}\n{len(D)} trade{'s' * (len(D) != 1)}: {win} won, {len(D) - win} lost\n💰 Total  <b>{money(sum(t['pnl'] for t in D))}</b>\n"
-    for s in ("Dawn Auction", "9:30 Leader Dip", "9:15 Reclaim"):
+    for s in ("Dawn Auction", "9:30 Leader Dip", "9:15 Reclaim", "Intraday Reversal"):
         q = [t for t in D if t["setup"] == s]
         if q:
             text += f"\n<b>{s}</b>  {money(sum(t['pnl'] for t in q))}\n" + "\n".join(f"{'✅' if t['pct'] > 0 else '❌'} {esc(t['symbol'])}  {t['pct']:+.1f}%" for t in q) + "\n"
     miss = [t for t in T if not t["done"]]
     if miss:
         text += "\nNo final price yet: " + ", ".join(esc(t["symbol"]) for t in miss) + "\n"
-    return once(out / "telegram_morning.json", [([f"summary:{today}"], text + "\nAfter costs, about ₹20,000 a trade. The evening scan can change the last prices slightly." + FOOT)], today, post)
+    return once(out / "telegram_morning.json", [([summary_key(today, T)], text + "\nAfter costs, about ₹20,000 a trade. The evening scan can change the last prices slightly." + FOOT)], today, post)
 
 
 def morning_items(out, now, path):
@@ -211,6 +231,13 @@ def morning_items(out, now, path):
         items.append((["reclaim:" + e["id"]], card("🔔", "9:15 Reclaim", e["s"], e.get("grp"), [
             f"🟢 Entry  {rs(e['entry'])}", f"🔴 Stop  {rs(e['stop'])}{move(e['stop'], e['entry'])}", f"🎯 Target  {rs(e['target'])}{move(e['target'], e['entry'])}" if e.get("target") else ""],
             [f"⏰ Trigger {esc(e['sig_t'])} · seen {esc(e['seen'])}", "🚪 Exit at the stop, the target, or 15:05"])))
+    td, live, _ = reversal_today(out, today)
+    for t in unsent(path, live, lambda t: f"rev:{today}:{t['symbol']}"):
+        items.append(([f"rev:{today}:{t['symbol']}"], card("🔄", "Intraday Reversal", t["symbol"], None, [
+            f"🟢 Entry  {rs(t['entry'])}", "🎯 Target  none", "🔴 Stop  none"], [f"📉 {t['fall_pct']:+.1f}% since the open", f"🔢 {t['qty']} shares, bought at the 10:15 price", "🚪 Exit at 15:15"])))
+    reg = td.get("regime") or {}
+    if td.get("status") == "regime_off" and reg.get("trend5_pct") is not None:
+        items.append(([f"revoff:{today}"], f"🔄 <b>INTRADAY REVERSAL</b>\nNo trades today: the market is not weak enough.\n5-day change {reg['trend5_pct']:+.2f}%, it needs {reg['cut_pct']:.2f}% or lower." + FOOT))
     return items
 
 
@@ -232,7 +259,7 @@ def started(out=OUT, now=None, post=send):
     today, nxt = now.date().isoformat(), load(out / "dawn.json").get("next") or {}
     on = nxt.get("on") and nxt.get("after", "9") < today
     text = f"✅ <b>Morning scanner started</b> at {now.strftime('%H:%M')}\nDawn Auction and 9:30 Leader Dip: " + (
-        f"on today, {len(nxt.get('list') or [])} stocks on the list" if on else "off today, the market is not weak enough") + "\n9:15 Reclaim: watching from 9:35 to 10:40"
+        f"on today, {len(nxt.get('list') or [])} stocks on the list" if on else "off today, the market is not weak enough") + "\n9:15 Reclaim: watching from 9:35 to 10:40\nIntraday Reversal: decides at 10:15"
     return once(out / "telegram_morning.json", [([f"started:{today}"], text)], today, post)
 
 
