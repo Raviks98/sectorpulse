@@ -4,7 +4,7 @@ import json, time
 import numpy as np, pandas as pd
 import src_events as V, src_panel as S
 
-BASE = dict(x=4.0, dr=2.0, near=.97, val=5.0, exit="60", slots=20, cost=.4, late=0, rank="dr")
+BASE = dict(x=4.0, dr=2.0, near=.97, val=5.0, exit="60", slots=20, cost=.4, late=0, rank="dr", rupees=0)
 
 
 def events(W, rows):
@@ -71,7 +71,14 @@ def sim(W, X, p, t0, t1=None, trades=False):
             m = min(val0 / p["slots"], cash / (1 + C))
             if m < val0 / p["slots"] / 2:
                 miss += 1; continue
-            H[j] = dict(t=t, t2=t, p=o[t, j], q=m / o[t, j], go=None); cash -= m * (1 + C)
+            qty = m / o[t, j]
+            if p["rupees"]:                                          # whole shares only, and 15.34 rupees for every delivery sale
+                raw = W["raw"].values[t, j] * o[t, j] / c[t, j] if c[t, j] > 0 else 0
+                k = np.floor(m * p["rupees"] / raw) if raw > 0 else 0
+                if k < 1:
+                    miss += 1; continue
+                m = k * raw / p["rupees"]; qty = m / o[t, j]; cash -= 15.34 / p["rupees"]
+            H[j] = dict(t=t, t2=t, p=o[t, j], q=qty, go=None); cash -= m * (1 + C)
         for j, a in H.items():
             e = p["exit"]
             if a["go"] or t < a["t"]:

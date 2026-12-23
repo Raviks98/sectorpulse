@@ -29,7 +29,7 @@ def factor(sub):
     return f
 
 
-def build(upto=None):
+def build(upto=None, crash=False):
     ren = renames()
     x = pd.concat([pd.read_parquet(f) for f in sorted(P.glob("day_*.parquet")) if upto is None or int(f.stem[4:]) < upto.year], ignore_index=True)
     if upto is not None:
@@ -66,6 +66,8 @@ def build(upto=None):
     gap = o / pc
     odd = 0
     for t, j in np.argwhere((gap < 0.65) | (gap > 1.6)):             # an unexplained jump beyond any price band: demerger or reset, taken out
+        if crash and gap[t, j] < 1:                                  # strict version: an unexplained fall is taken as a real loss
+            continue
         if (t, j) not in F and t > 0:
             F[(t, j)] = gap[t, j]; odd += 1
     for (t, j), f in F.items():
