@@ -32,6 +32,7 @@ jobs:
         run: |
           set +e
           if [ "$(date -u +%u)" -ge 6 ]; then echo "Weekend: the market is closed."; exit 0; fi
+          if [ "$(date -u +%H%M)" -ge 1000 ]; then echo "After 15:30 IST: the morning is over."; exit 0; fi
           git config user.name "github-actions"
           git config user.email "actions@users.noreply.github.com"
           publish() {
@@ -53,5 +54,45 @@ jobs:
           PID=$!
           while kill -0 $PID 2>/dev/null; do sleep 10; publish; done
           wait $PID
+          publish
+          exit 0
+  follow:
+    # starts when the scan has ended (a job may run six hours at most, so the day needs two): exits, the 15:00 reminder and the day summary
+    needs: scan
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Follow the open trades every 5 minutes until the close
+        env:
+          ANGEL_API_KEY: ${{ secrets.ANGEL_API_KEY }}
+          ANGEL_CLIENT_CODE: ${{ secrets.ANGEL_CLIENT_CODE }}
+          ANGEL_PIN: ${{ secrets.ANGEL_PIN }}
+          ANGEL_TOTP_SECRET: ${{ secrets.ANGEL_TOTP_SECRET }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          set +e
+          git config user.name "github-actions"
+          git config user.email "actions@users.noreply.github.com"
+          publish() {
+            git rebase --abort 2>/dev/null
+            for f in reclaim_live reclaim_ledger reclaim_live_state dawn_live telegram_morning; do git add docs/data/$f.json 2>/dev/null; done
+            if ! git diff --cached --quiet; then
+              git commit -m "Open trades followed"
+              for i in 1 2 3; do git fetch -q origin main && git rebase --autostash -X theirs origin/main && git push origin HEAD:main && break; git rebase --abort 2>/dev/null; sleep 5; done
+            fi
+          }
+          python -u backend/reclaim_live.py follow &
+          PID=$!
+          while kill -0 $PID 2>/dev/null; do sleep 15; publish; done
           publish
           exit 0
