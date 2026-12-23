@@ -63,9 +63,9 @@ def test_a_grade_and_weekly(box):
     s = dict(symbol="AAA", signal=fri, stop=90.0, target=120.0, close=100.0)
     put(p, "portfolio.json", dict(pending=[s, dict(s, symbol="OLD", signal="2026-12-01")]))
     L = [dict(rank=i + 1, symbol=f"S{i}", close=10.0, score=99.0) for i in range(20)]
-    w = dict(slots=20, positions=[dict(symbol="S0"), dict(symbol="Z", go=True)] + [dict(symbol=f"H{i}") for i in range(16)], market=dict(date=fri, on=True, week_done=True, list=L), now={})
+    w = dict(slots=20, positions=[dict(symbol="S0"), dict(symbol="Z", go=True, last=9.0, entry=10.0)] + [dict(symbol=f"H{i}") for i in range(16)], market=dict(date=fri, on=True, week_done=True, list=L), now={})
     put(p, "weekly_leaders.json", w)
-    assert N.daily(p, at(fri, "16:10:00"), post) == 2 and N.daily(p, at(fri, "19:00:00"), post) == 0
+    assert N.daily(p, at(fri, "16:10:00"), post) == 3 and N.daily(p, at(fri, "19:00:00"), post) == 0
     assert "AAA" in got[0] and [f"<b>S{i}</b>" in got[1] for i in range(5)] == [False, True, True, True, False]
 
 
@@ -81,3 +81,51 @@ def test_the_token_is_never_printed(box, monkeypatch, capsys):
     monkeypatch.setattr(N.urllib.request, "urlopen", bad)
     assert N.send("x", sleep=lambda s: None) is False
     assert "SECRET" not in capsys.readouterr().out
+
+
+def day(p, now, reclaim=(), dawn=(), dip=()):
+    put(p, "reclaim_ledger.json", list(reclaim))
+    put(p, "dawn_live.json", dict(date=DAY, status="live", ts=int(now.timestamp()), trades=list(dawn), dip=dict(trades=list(dip))))
+
+
+def rec(s, st, r=1.9, **k):
+    return trade(s, st=st, r=r, exit=52.0, exit_t="10:10", risk_pct=2.0, done=st != "open", **k)
+
+
+def dw(s, reason, pct):
+    return dict(symbol=s, entry=100.0, target=105.0, gap=-5.0, exit=100 + pct, reason=reason, pct=pct, pnl=200 * pct)
+
+
+def test_exits_reminder_and_summary(box):
+    p, got, post = box
+    now = at(DAY, "11:00:20")
+    day(p, now, [rec("WIN", "target"), rec("OPEN", "open", -0.2)], [dw("D", "open", -1.0)], [dw("D", "open", 0.5)])
+    assert N.morning(p, now, post) == 5 and "RECLAIM · EXIT" in got[-1] and "+3.8% after costs" in got[-1] and "10:10 candle" in got[-1]
+    assert N.morning(p, at(DAY, "11:05:20"), post) == 0
+    assert N.reminder(p, at(DAY, "15:00:20"), post) == 1 and N.reminder(p, at(DAY, "15:05:20"), post) == 0
+    assert "3 trades still open" in got[-1] and "WIN" not in got[-1]
+    now = at(DAY, "15:36:00")
+    day(p, now, [rec("WIN", "target"), rec("OPEN", "eod", -0.2)], [dw("D", "open", -1.0)], [dw("D", "open", 0.5)])
+    assert N.morning(p, now, post) == 3 and N.summary(p, now, post) == 1 and N.summary(p, now, post) == 0
+    assert "4 trades: 2 won, 2 lost" in got[-1] and "+₹580" in got[-1]                      # 760 - 80 - 200 + 100
+
+
+def test_a_signal_that_never_became_a_trade_is_taken_back_only_if_it_was_told(box):
+    p, got, post = box
+    now = at(DAY, "09:45:50")
+    day(p, now, [trade("A")])
+    assert N.morning(p, now, post) == 1
+    day(p, now, [trade("A", st="gap", done=True), trade("B", st="gap", done=True)])
+    assert N.morning(p, now, post) == 1 and "CANCELLED" in got[-1] and "<b>A</b>" in got[-1]
+    assert N.summary(p, now, post) == 0 and N.reminder(p, now, post) == 0
+
+
+def test_a_grade_and_weekly_exits(box):
+    p, got, post = box
+    c = dict(symbol="C", entry=100.0, exit=90.0, pct=-10.4, reason="stop", exit_date=DAY)
+    put(p, "portfolio.json", dict(pending=[], closed=[c, dict(c, symbol="LONGAGO", exit_date="2026-11-02")]))
+    pos = [dict(symbol="GO", go=True, last=110.0, entry=100.0), dict(symbol="STAY", last=110.0, entry=100.0)]
+    w = dict(slots=20, positions=pos, market=dict(date=DAY, on=True, week_done=False, list=[]), now={}, closed=[dict(c, symbol="SOLD")])
+    put(p, "weekly_leaders.json", w)
+    assert N.daily(p, at(DAY, "16:10:00"), post) == 3 and N.daily(p, at(DAY, "19:10:00"), post) == 0
+    assert "Stop hit" in got[0] and "GO" in got[1] and "STAY" not in got[1] and "SOLD" in got[2] and not any("LONGAGO" in g for g in got)
