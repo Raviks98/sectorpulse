@@ -4,6 +4,7 @@ Read-only: Angel One is only asked for prices and candles; nothing is ever order
 Modes (python backend/reclaim_live.py <mode>):
   scan   from about 9:18 to 10:40 IST, one cycle every 5 minutes (see cycle()).
   track  update the open Live record entries with the candles so far; after 15:35 settle them for good.
+  follow the job after the scan: looks at every open trade each 5 minutes until the close and sends the exit alerts, the 15:00 reminder and the day summary.
   diag   a short check of the Angel One calls and their speed, saved to docs/data/reclaim_diag.json.
 
 A cycle: (1) one quote per stock, fifty per request, (2) the first quote of the morning gives each stock's 9:15 high,
@@ -38,6 +39,7 @@ FIRST_CYCLE = "09:20"
 FIRST_TRIGGER = "09:35"   # the 9:15 candle and at least three quiet ones come first, so no earlier candle can trigger
 CYCLE_BUDGET = 150        # seconds; stocks not reached in this time are fetched in the next cycle
 LIVE_WAITS = (0, 2, 5)    # short retries: a refused stock is tried again next cycle anyway
+FOLLOW_END = "15:36"      # the last look, when the final candles are in
 PREOPEN_END = "09:12"
 DAWN_AT = (9, 15, 8)       # the opening prices are fixed by now
 DIP_AT = (9, 30, 1)        # the 9:30 Leader Dip buys at this price
@@ -546,6 +548,54 @@ def track(api_factory=None, sleep=time.sleep, clock=now_ist):
     return 0
 
 
+def follow(api_factory=None, sleep=time.sleep, clock=now_ist):
+    """From the end of the morning scan to the close: every five minutes it settles what is open and lets the Telegram alerts tell what ended.
+    At 15:00 a reminder of what is still open; after the close the last prices and the day's summary."""
+    if api_factory is None and not A.enabled():
+        print("Angel One secrets are missing")
+        return 1
+    today = clock().strftime("%Y-%m-%d")
+    live = jload("dawn_live.json", {})
+    ledger = jload("reclaim_ledger.json", [])
+    if not (live.get("date") == today and live.get("trades")) and not any(e["d"] == today for e in ledger):
+        print("no trades today, nothing to follow")
+        return 0
+    if f"summary:{today}" in jload("telegram_morning.json", {}).get("sent", {}):
+        print("today is already summed up")
+        return 0
+    api, since, last = None, None, 0
+    while True:
+        now = clock()
+        if api is None or (now - since).total_seconds() > 3600:         # a fresh session every hour, and after a failed login
+            try:
+                api, since = (api_factory or A.login)(), now
+            except Exception as e:
+                print("login failed:", A.scrub(e))
+        final = now.strftime("%H:%M") >= FOLLOW_END
+        if api is not None:
+            for what, step in (("reclaim", lambda: track(lambda: api, sleep, clock)), ("dawn auction", lambda: dawn_check(api, clock(), sleep)), ("leader dip", lambda: dip_check(api, clock(), sleep))):
+                try:
+                    print(what + ":", step())
+                except Exception as e:
+                    print(what, "follow-up failed:", A.scrub(e))
+        tell(clock())
+        if "15:00" <= now.strftime("%H:%M") < "15:20":
+            tell(clock(), notify.reminder)
+        if final:
+            last += 1
+            if last >= 3 or all(t["done"] for t in notify.day_trades(OUT, clock())):
+                tell(clock(), notify.summary)
+                return 0
+            sleep(60)
+            continue
+        now = clock()
+        nxt = now.replace(minute=now.minute // 5 * 5, second=20, microsecond=0) + dt.timedelta(minutes=5)      # 20 seconds after a candle is complete
+        end = now.replace(hour=int(FOLLOW_END[:2]), minute=int(FOLLOW_END[3:]), second=0, microsecond=0)
+        if now < end < nxt:
+            nxt = end
+        sleep(max(5, (nxt - now).total_seconds()))
+
+
 def diag(api_factory=None, sleep=time.sleep):
     """Checks the calls the scan depends on and how fast Angel One lets us go. Saves numbers only."""
     res = dict(generated=now_ist().strftime("%d %b %Y, %H:%M IST"), ok=False, steps={})
@@ -596,7 +646,7 @@ def diag(api_factory=None, sleep=time.sleep):
 if __name__ == "__main__":
     mode = sys.argv[1] if len(sys.argv) > 1 else "scan"
     try:
-        code = {"scan": scan, "track": track, "diag": diag}[mode]()
+        code = {"scan": scan, "track": track, "follow": follow, "diag": diag}[mode]()
     except Exception as e:
         print("failed:", A.scrub(e))
         code = 1
