@@ -33,6 +33,8 @@ jobs:
           ANGEL_CLIENT_CODE: ${{ secrets.ANGEL_CLIENT_CODE }}
           ANGEL_PIN: ${{ secrets.ANGEL_PIN }}
           ANGEL_TOTP_SECRET: ${{ secrets.ANGEL_TOTP_SECRET }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: |
           set +e
           if [ "$(date -u +%u)" -ge 6 ]; then echo "Weekend: the market is closed, nothing to do."; exit 0; fi
@@ -53,6 +55,11 @@ jobs:
               for i in 1 2 3; do git fetch -q origin main && git rebase --autostash -X theirs origin/main && git push origin HEAD:main && break; git rebase --abort 2>/dev/null; sleep 5; done
             fi
           }
+          # Telegram alerts for new A-Grade and Weekly Leaders trades; starts from the latest list of sent alerts so nothing is sent twice
+          alerts() {
+            git fetch -q origin main && git checkout -q FETCH_HEAD -- docs/data/telegram_daily.json 2>/dev/null
+            python backend/notify.py daily
+          }
           LASTFULL=""
           while [ "$(date -u +%s)" -lt "$END" ]; do
             START=$(date -u +%s)
@@ -66,6 +73,7 @@ jobs:
             fi
             if [ $(( (START / 300) % 3 )) -eq 0 ]; then
               python backend/run.py && LASTFULL="$HR" || echo "full scan failed"
+              alerts
               publish
             fi
             STEP=$((INTERVAL*60))
@@ -80,5 +88,6 @@ jobs:
             NOW=$(date -u +%s)
             if [ "$NOW" -lt "$FINAL" ]; then sleep $((FINAL-NOW)); fi
             python backend/run.py || echo "final scan failed"
+            alerts
             publish
           fi
