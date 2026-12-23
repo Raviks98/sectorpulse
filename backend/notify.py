@@ -2,7 +2,8 @@
 
   morning(out, now)  Dawn Auction (expected list before the open, then the trades), 9:30 Leader Dip and 9:15 Reclaim; called inside the morning scan
   daily(out, now)    A-Grade Setups (Daily) and Weekly Leaders; called after each full scan, finds something only once a day's bar is final
-  python backend/notify.py daily | test
+  riders(out, now)   Results Riders: the evening's buys and sells, then the opening prices the next morning; own list telegram_riders.json
+  python backend/notify.py daily | riders | test
 
 Each trade is sent once: what was sent is kept in docs/data/telegram_morning.json and telegram_daily.json (names and dates only).
 Needs the secrets TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID; without them nothing happens. They are never printed or saved.
@@ -64,7 +65,7 @@ def once(path, items, today, post):
             n += 1
     if n:
         old = (dt.date.fromisoformat(today) - dt.timedelta(days=40)).isoformat()
-        path.write_text(json.dumps(dict(sent={k: d for k, d in sent.items() if d >= old}), separators=(",", ":")))
+        path.write_text(json.dumps(dict(sent={k: d for k, d in sent.items() if d >= old or k.endswith(":hello")}), separators=(",", ":")))
     return n
 
 
@@ -161,6 +162,42 @@ def daily(out=OUT, now=None, post=send):
     return once(path, daily_items(out, now, path), now.date().isoformat(), post) if enabled() else 0
 
 
+def riders_items(out, now, path):
+    st, live, items = load(out / "riders.json"), load(out / "riders_live.json"), []
+    if not st:
+        return items
+    today = now.date()
+    fresh = lambda d: bool(d) and 0 <= (today - dt.date.fromisoformat(d)).days <= 5
+    items.append((["riders:hello"], "📈 <b>Results Riders alerts are on</b>\nAfter results: one message in the evening with what to buy or sell at the next open, and one in the morning with the opening prices." + FOOT))
+    day, opened = st.get("last_date"), live.get("after") == st.get("last_date")
+    if fresh(day) and not opened:
+        new = unsent(path, st.get("pending", []), lambda p: f"ridersbuy:{day}:{p['symbol']}")
+        if new:
+            items.append(([f"ridersbuy:{day}:{p['symbol']}" for p in new], "📈 <b>Results Riders: buy at the next open</b>\n" + "\n".join(
+                f"• {name(p['symbol'])}: last close {rs(p['close'])}, about {int(st.get('place', 10000) // p['close'])} shares\n   {p['x']:+.1f}% on its results against the average stock, delivery {p['dr']:.1f}x normal" for p in new) +
+                "\nExit: the open after a close under its 50-day average. No target." + FOOT))
+        new = unsent(path, [p for p in st.get("positions", []) if p.get("go")], lambda p: f"riderssell:{day}:{p['symbol']}")
+        if new:
+            items.append(([f"riderssell:{day}:{p['symbol']}" for p in new], "📉 <b>Results Riders: sell at the next open</b>\n" + "\n".join(
+                f"• {name(p['symbol'])}: last close {rs(p['last'])}" + (f", under its 50-day average of {rs(p['ma50'])}" if p.get("ma50") else "") + f" ({(p['last'] / p['entry'] - 1) * 100:+.1f}% since it was bought)" for p in new) + FOOT))
+    if opened and live.get("date") == today.isoformat():
+        d, held = live["date"], {p["symbol"]: p for p in st.get("positions", [])}
+        new = unsent(path, [r for r in live.get("rows", []) if r["kind"] == "buy" and r.get("qty")], lambda r: f"ridersin:{d}:{r['symbol']}")
+        if new:
+            items.append(([f"ridersin:{d}:{r['symbol']}" for r in new], "📈 <b>Results Riders: bought at the open</b>\n" + "\n".join(f"• {name(r['symbol'])}: {r['qty']} shares at {rs(r['open'])}" for r in new) + FOOT))
+        new = unsent(path, [r for r in live.get("rows", []) if r["kind"] == "sell" and r["symbol"] in held], lambda r: f"ridersout:{d}:{r['symbol']}")
+        if new:
+            items.append(([f"ridersout:{d}:{r['symbol']}" for r in new], "📉 <b>Results Riders: sold at the open</b>\n" + "\n".join(
+                f"• {name(r['symbol'])}: {rs(r['open'])} ({(r['open'] / held[r['symbol']]['entry'] - 1) * 100:+.1f}% before costs)" for r in new) + FOOT))
+    return items
+
+
+def riders(out=OUT, now=None, post=send):
+    now = now or dt.datetime.now(IST)
+    path = out / "telegram_riders.json"
+    return once(path, riders_items(out, now, path), now.date().isoformat(), post) if enabled() else 0
+
+
 def test():
     if not enabled():
         print("TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID is missing")
@@ -174,6 +211,6 @@ if __name__ == "__main__":
     if sys.argv[1:] == ["test"]:
         sys.exit(test())
     try:
-        print("telegram: sent", daily())
+        print("telegram: sent", riders() if sys.argv[1:] == ["riders"] else daily())
     except Exception as e:
         print("telegram alerts skipped:", type(e).__name__)

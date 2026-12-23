@@ -914,6 +914,12 @@ def main():
     except Exception as ex:
         print("weekly leaders and dawn auction skipped:", ex)
     try:
+        import riders
+        rl = riders.mark(frames, dt.datetime.now(IST))
+        print("results riders: prices for", len(rl["rows"]) if rl else 0)
+    except Exception as ex:
+        print("results riders prices skipped:", ex)
+    try:
         import momentum
         now = dt.datetime.now(IST)
         fin = (now.date() > max(d.index[-1] for d in frames.values()).date()) or now.hour >= 16
