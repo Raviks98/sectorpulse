@@ -59,6 +59,8 @@ jobs:
           alerts() {
             git fetch -q origin main && git checkout -q FETCH_HEAD -- docs/data/telegram_daily.json 2>/dev/null
             python backend/notify.py daily
+            git checkout -q FETCH_HEAD -- docs/data/riders.json docs/data/telegram_riders.json 2>/dev/null
+            python backend/notify.py riders
           }
           LASTFULL=""
           while [ "$(date -u +%s)" -lt "$END" ]; do

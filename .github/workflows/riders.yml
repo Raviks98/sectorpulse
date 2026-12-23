@@ -1,0 +1,44 @@
+name: Results Riders evening
+# After the close: gets the official NSE files (they come out between about 18:30 and 20:00 IST), moves the paper record forward and sends the Telegram alerts.
+# Later runs find nothing left to do when an earlier one has finished. GitHub can start a run late, so there are several before the next open.
+on:
+  schedule:
+    - cron: "23 14 * * 1-5"
+    - cron: "53 15 * * 1-5"
+    - cron: "53 17 * * 1-5"
+    - cron: "23 0 * * 2-6"
+    - cron: "23 2 * * 2-6"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: riders
+  cancel-in-progress: false
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: python backend/riders.py
+      - name: Telegram alerts
+        continue-on-error: true
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python backend/notify.py riders
+      - name: Save
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/data/riders.json
+          [ -f docs/data/telegram_riders.json ] && git add docs/data/telegram_riders.json
+          if git diff --cached --quiet; then echo "No changes"; else
+            git commit -m "Results Riders data"
+            for i in 1 2 3 4 5; do git fetch -q origin main && git rebase --autostash -X theirs origin/main && git push origin HEAD:main && break; git rebase --abort 2>/dev/null; sleep 5; done
+          fi
