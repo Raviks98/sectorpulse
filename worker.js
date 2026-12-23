@@ -80,7 +80,9 @@ async function candles(url) {
   const asked = Number(url.searchParams.get("to"));
   const older = Number.isInteger(asked) && asked > 0 && asked < now;
   const to = older ? asked : now + 60;
-  const from = Math.max(to - SPAN[i], now - REACH[i]);
+  const days = Number(url.searchParams.get("d"));                                                      // &d=5: only the last days, for the minute refresh
+  const span = Number.isInteger(days) && days > 0 ? Math.min(days * DAY, SPAN[i]) : SPAN[i];
+  const from = Math.max(to - span, now - REACH[i]);
   if (from >= to) return reply(200, { chart: { result: null, error: null }, end: true });
   const ticker = Object.hasOwn(INDEX, s) ? INDEX[s] : s + ".NS";
   // whole minutes, so that opening the same chart again within a minute is answered from Cloudflare's cache
