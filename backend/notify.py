@@ -220,7 +220,8 @@ def morning(out=OUT, now=None, post=send):
     if not enabled():
         return 0
     today = now.date().isoformat()
-    return once(path, morning_items(out, now, path), today, post) + once(path, exit_items(out, now, path), today, post)
+    entries = morning_items(out, now, path) if now.strftime("%H:%M") < "15:30" else []      # a buy alert after the close would only mislead
+    return once(path, entries, today, post) + once(path, exit_items(out, now, path), today, post)
 
 
 def started(out=OUT, now=None, post=send):
