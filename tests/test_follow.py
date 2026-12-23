@@ -65,6 +65,34 @@ def test_a_late_start_and_failed_logins(tmp_path, monkeypatch):
     assert sum("EXIT" in h for _, h, _ in got) == 4 and "SUMMARY" in got[-1][1] and not any("REMINDER" in h for _, h, _ in got)
 
 
-def test_nothing_to_follow(tmp_path, monkeypatch):
+def idle(tmp_path, monkeypatch, published):
+    """A day without trades of our own. published(clock) is the Intraday Reversal file on GitHub at that moment."""
+    monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "x")
+    monkeypatch.setenv("TELEGRAM_CHAT_ID", "1")
     monkeypatch.setattr(RL, "OUT", tmp_path)
-    assert RL.follow(lambda: 1 / 0, clock=lambda: dt.datetime(2026, 12, 23, 10, 42, tzinfo=RL.IST)) == 0
+    box = dict(now=dt.datetime(2026, 12, 23, 10, 42, tzinfo=RL.IST))
+    monkeypatch.setattr(RL.V, "published", lambda: published(box["now"].strftime("%H:%M")))
+    got = []
+    real = notify.once
+    monkeypatch.setattr(notify, "once", lambda path, items, today, post: real(path, items, today, lambda m: got.append((box["now"].strftime("%H:%M"), m.split("<b>")[1].split("</b>")[0])) or True))
+    assert RL.follow(lambda: 1 / 0, sleep=lambda s: box.update(now=box["now"] + dt.timedelta(seconds=s)), clock=lambda: box["now"]) == 0
+    return got, box["now"].strftime("%H:%M")
+
+
+def test_nothing_to_follow(tmp_path, monkeypatch):
+    assert idle(tmp_path, monkeypatch, lambda hm: dict(days=[dict(date=DAY)], open=[], closed=[], today=dict(date=DAY, status="entered"))) == ([], "10:42")
+
+
+def test_a_day_without_any_decision_ends_when_the_reversal_can_no_longer_enter(tmp_path, monkeypatch):
+    assert idle(tmp_path, monkeypatch, lambda hm: None) == ([], "11:35")
+
+
+def test_only_reversal_trades_are_followed_without_a_login(tmp_path, monkeypatch):
+    t = dict(symbol="R", date=DAY, entry=100.0, qty=200, fall_pct=-3.5, last=101.0)
+
+    def published(hm):
+        if hm < "10:50":
+            return None
+        over = hm >= "15:24"
+        return dict(days=[dict(date=DAY)], today=dict(date=DAY, status="closed" if over else "entered"), open=[] if over else [t], closed=[dict(t, exit=102.0, net_pct=0.018, pnl=360.0)] if over else [])
+    assert idle(tmp_path, monkeypatch, published)[0] == [("10:50", "INTRADAY REVERSAL"), ("15:00", "SQUARE-OFF REMINDER"), ("15:25", "INTRADAY REVERSAL · EXIT"), ("15:36", "DAY SUMMARY")]
