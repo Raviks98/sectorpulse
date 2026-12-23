@@ -21,6 +21,14 @@ jobs:
       - run: pip install -r requirements.txt
       - run: python -m pytest -q tests
       - run: python backend/run.py
+      - name: Telegram alerts for new A-Grade and Weekly Leaders trades
+        continue-on-error: true
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          git fetch -q origin main && git checkout -q FETCH_HEAD -- docs/data/telegram_daily.json 2>/dev/null || true
+          python backend/notify.py daily
       - name: Commit data
         run: |
           git config user.name "github-actions[bot]"
