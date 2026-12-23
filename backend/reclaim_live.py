@@ -71,6 +71,16 @@ def tell(now, step=None):
         print("telegram alerts skipped:", type(e).__name__)
 
 
+def look_reversal(now):
+    """Takes the Intraday Reversal file as it is on GitHub, because the Market loop writes its exits (and its entries when the 10:15 check here could not).
+    Kept as a separate working file that is never committed. True when today's decision is known."""
+    st = V.published()
+    today = now.strftime("%Y-%m-%d")
+    if st and any(d["date"] == today for d in st.get("days", [])):
+        jsave("reversal_now.json", st)
+    return any(d["date"] == today for d in (jload("reversal_now.json", None) or jload("reversal.json", {})).get("days", []))
+
+
 def bar_start(t):
     return dt.datetime.strptime(t, "%Y-%m-%d %H:%M").replace(tzinfo=IST)
 
@@ -467,6 +477,7 @@ def scan(api_factory=None, sleep=time.sleep, clock=now_ist):
                     print("reversal check:", reversal_check(api, now, sleep=sleep, clock=clock))
                 except Exception as e:
                     print("reversal check failed:", A.scrub(e))
+                tell(clock())
                 now = clock()
         if not dip_done and now >= dip_at:
             dip_done = True
@@ -487,6 +498,8 @@ def scan(api_factory=None, sleep=time.sleep, clock=now_ist):
         try:
             r = cycle(api, toks, st, ledger, liq, groups, now, pq, pc, sleep=sleep)
             if r != "closed":
+                if rev_done and clock().strftime("%H:%M") >= "10:20":
+                    look_reversal(clock())
                 tell(clock())
                 dawn_step()
                 if dip_done:
@@ -557,16 +570,20 @@ def follow(api_factory=None, sleep=time.sleep, clock=now_ist):
     today = clock().strftime("%Y-%m-%d")
     live = jload("dawn_live.json", {})
     ledger = jload("reclaim_ledger.json", [])
-    if not (live.get("date") == today and live.get("trades")) and not any(e["d"] == today for e in ledger):
-        print("no trades today, nothing to follow")
-        return 0
-    if f"summary:{today}" in jload("telegram_morning.json", {}).get("sent", {}):
+    own = bool(live.get("date") == today and live.get("trades")) or any(e["d"] == today for e in ledger)      # trades that this job settles itself
+    decided = look_reversal(clock())
+    T = notify.day_trades(OUT, clock())
+    if T and all(t["done"] for t in T) and notify.summary_key(today, T) in jload("telegram_morning.json", {}).get("sent", {}):
         print("today is already summed up")
         return 0
     api, since, last = None, None, 0
     while True:
         now = clock()
-        if api is None or (now - since).total_seconds() > 3600:         # a fresh session every hour, and after a failed login
+        if not own and not notify.day_trades(OUT, now) and (decided or now.strftime("%H:%M") >= "11:35"):       # the last time the Reversal can still enter is 11:30
+            tell(now)
+            print("no trades today, nothing to follow")
+            return 0
+        if own and (api is None or (now - since).total_seconds() > 3600):        # a fresh session every hour, and after a failed login
             try:
                 api, since = (api_factory or A.login)(), now
             except Exception as e:
@@ -578,6 +595,7 @@ def follow(api_factory=None, sleep=time.sleep, clock=now_ist):
                     print(what + ":", step())
                 except Exception as e:
                     print(what, "follow-up failed:", A.scrub(e))
+        decided = look_reversal(clock())
         tell(clock())
         if "15:00" <= now.strftime("%H:%M") < "15:20":
             tell(clock(), notify.reminder)
