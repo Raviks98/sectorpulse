@@ -58,6 +58,51 @@ async function dispatch(file, env) {
   return false;
 }
 
+// Candles for the chart window: /api/candles?s=INFY&i=5m, and &to=<unix seconds> for the page before that moment.
+// Fetched from Yahoo when a chart is opened and passed on as it is. Only the listed intervals and plain NSE symbols are accepted.
+const DAY = 86400;
+const SPAN = { "1m": 7 * DAY, "5m": 59 * DAY, "15m": 59 * DAY, "30m": 59 * DAY, "60m": 729 * DAY, "1d": 3653 * DAY };   // seconds of history in one answer
+const REACH = { "1m": 29 * DAY, "5m": 59 * DAY, "15m": 59 * DAY, "30m": 59 * DAY, "60m": 729 * DAY, "1d": 40 * 366 * DAY };  // how far back Yahoo goes at all
+const INDEX = { NIFTY: "^NSEI", BANKNIFTY: "^NSEBANK" };
+
+function reply(status, body) {
+  return new Response(typeof body === "string" ? body : JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "private, no-store", "X-Robots-Tag": "noindex, nofollow" },
+  });
+}
+
+async function candles(url) {
+  const s = (url.searchParams.get("s") || "").toUpperCase();
+  const i = url.searchParams.get("i") || "";
+  if (!/^[A-Z0-9][A-Z0-9&-]{0,19}$/.test(s) || !Object.hasOwn(SPAN, i)) return reply(400, { error: "bad request" });
+  const now = Math.floor(Date.now() / 1000);
+  const asked = Number(url.searchParams.get("to"));
+  const older = Number.isInteger(asked) && asked > 0 && asked < now;
+  const to = older ? asked : now + 60;
+  const from = Math.max(to - SPAN[i], now - REACH[i]);
+  if (from >= to) return reply(200, { chart: { result: null, error: null }, end: true });
+  const ticker = Object.hasOwn(INDEX, s) ? INDEX[s] : s + ".NS";
+  // whole minutes, so that opening the same chart again within a minute is answered from Cloudflare's cache
+  const query = `/v8/finance/chart/${encodeURIComponent(ticker)}?interval=${i}&period1=${Math.floor(from / 60) * 60}&period2=${Math.ceil(to / 60) * 60}&includePrePost=false&events=split`;
+  let status = 502;
+  for (const host of ["query1", "query2"]) {
+    try {
+      const r = await fetch(`https://${host}.finance.yahoo.com${query}`, {
+        headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36", Accept: "application/json" },
+        cf: { cacheEverything: true, cacheTtlByStatus: { "200-299": older ? 3600 : 45, "400-599": 0 } },
+      });
+      if (r.ok) return reply(200, await r.text());
+      status = r.status;
+      console.log("candles", s, i, host, r.status);
+      if (status === 404) break;
+    } catch (e) {
+      console.log("candles", s, i, host, String(e));
+    }
+  }
+  return reply(status === 404 ? 404 : 502, { error: status === 404 ? "not found" : "source not reachable", status });
+}
+
 export default {
   async scheduled(event, env, ctx) {
     if (!env.GH_DISPATCH_TOKEN) {
@@ -84,6 +129,8 @@ export default {
     const userOk = await same(decoded.slice(0, cut), env.SITE_USER);
     const passOk = await same(decoded.slice(cut + 1), env.SITE_PASS);
     if (!(userOk && passOk)) return askForLogin();
+    const url = new URL(request.url);
+    if (url.pathname === "/api/candles") return candles(url);
     const page = await env.ASSETS.fetch(request);
     const out = new Response(page.body, page);
     out.headers.set("Cache-Control", "private, no-store");
