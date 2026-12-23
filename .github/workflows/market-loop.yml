@@ -68,6 +68,9 @@ jobs:
             # every 5 minutes: the Intraday Reversal step (a quick fetch unless it is entry time); every 15 minutes: the intraday scan and the full daily scan
             python backend/reversal.py || echo "reversal step failed"
             publish
+            # Night Call: checks at 15:00 and notes the option prices the next morning; does nothing at other times
+            python backend/fno.py || echo "night call step failed"
+            publish
             HR=$(date -u +%H)
             if [ $(( (START / 300) % 3 )) -eq 0 ]; then
               python backend/run.py intraday || echo "intraday scan failed"
