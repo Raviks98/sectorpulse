@@ -27,6 +27,8 @@ jobs:
           ANGEL_CLIENT_CODE: ${{ secrets.ANGEL_CLIENT_CODE }}
           ANGEL_PIN: ${{ secrets.ANGEL_PIN }}
           ANGEL_TOTP_SECRET: ${{ secrets.ANGEL_TOTP_SECRET }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: |
           set +e
           if [ "$(date -u +%u)" -ge 6 ]; then echo "Weekend: the market is closed."; exit 0; fi
@@ -37,6 +39,7 @@ jobs:
             git add docs/data/reclaim_live.json docs/data/reclaim_ledger.json docs/data/reclaim_live_state.json docs/data/reversal.json
             git add docs/data/dawn_live.json 2>/dev/null
             git add docs/data/dawn_probe.json 2>/dev/null
+            git add docs/data/telegram_morning.json 2>/dev/null
             if ! git diff --cached --quiet; then
               git commit -m "9:15 Reclaim live"
               for i in 1 2 3; do git fetch -q origin main && git rebase --autostash -X theirs origin/main && git push origin HEAD:main && break; git rebase --abort 2>/dev/null; sleep 5; done
@@ -44,6 +47,8 @@ jobs:
           }
           # works out the Intraday Reversal numbers that only need past days, so the 10:15 check is quick
           python backend/reversal.py prep || echo "reversal preparation failed, the Market loop will decide" &
+          # a run that waited in the queue starts from older files, so take the latest list of sent alerts
+          git fetch -q origin main && git checkout -q FETCH_HEAD -- docs/data/telegram_morning.json 2>/dev/null
           python backend/reclaim_live.py scan &
           PID=$!
           while kill -0 $PID 2>/dev/null; do sleep 10; publish; done
