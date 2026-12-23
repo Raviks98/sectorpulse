@@ -758,9 +758,49 @@ def incomplete(frames, n_liquid, old, today):
     return None
 
 
+def fill_sessions(frames, today, day_file=None, back=7):
+    """Yahoo sometimes leaves out a whole recent session (22 Dec 2026 was gone from midnight until after the next open). A session that most stocks lack
+    is put in from the official NSE file of that day. Prices far from the stock's own last close are left out: a split or bonus came in between."""
+    if not frames:
+        return []
+    if day_file is None:
+        import riders
+        day_file = riders.day_file
+    done, tails = [], {s: {t.date() for t in d.index[-12:]} for s, d in frames.items()}
+    for t in pd.bdate_range(end=pd.Timestamp(today) - pd.Timedelta(days=1), periods=back):
+        d = t.date()
+        if sum(d in v for v in tails.values()) >= 0.5 * len(frames):
+            continue
+        try:
+            x = day_file(d)
+        except Exception as ex:
+            print("nse file of", d, "not reached:", type(ex).__name__)
+            continue
+        if x is None:                                                  # a holiday
+            continue
+        n = 0
+        for r in x[x.ser.isin(["EQ", "BE"]) & (x.c > 0) & (x.o > 0)].drop_duplicates("sym").itertuples():
+            f = frames.get(r.sym)
+            if f is None or d in tails[r.sym]:
+                continue
+            key = t.tz_localize(f.index.tz) if f.index.tz is not None else t
+            before = f.close[f.index < key]
+            if not len(before) or not 0.65 < r.c / float(before.iloc[-1]) < 1.55:
+                continue
+            row = pd.DataFrame([[r.o, r.h, r.l, r.c, r.qty]], index=pd.DatetimeIndex([key]), columns=["open", "high", "low", "close", "volume"])
+            g = pd.concat([f, row]).sort_index()
+            g.index.name = f.index.name
+            frames[r.sym] = g
+            n += 1
+        done.append((d.isoformat(), n))
+        print("session", d, "was missing, taken from NSE for", n, "stocks")
+    return done
+
+
 def main():
     syms = universe(CFG.get("scan_universe", "all"))
     frames = fetch(syms, period="5y")
+    fill_sessions(frames, dt.datetime.now(IST).date())
     liquid = {s for s, d in frames.items()
               if (d.close * d.volume).tail(20).median() / 1e7 >= L["min_value_cr"]}
     print("fetched", len(frames), "liquid", len(liquid))
