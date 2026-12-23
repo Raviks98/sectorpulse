@@ -141,8 +141,8 @@ def test_intraday_reversal(box):
     old = dict(t, symbol="YESTERDAY", date="2026-12-22", exit=1.0, net_pct=-0.5, pnl=-1.0)
     put(p, "reversal.json", rev(live=[t, dict(t, symbol="S", last=101.0)], closed=[old]))
     assert N.morning(p, at(DAY, "10:15:05"), post) == 2 and N.morning(p, at(DAY, "10:20:05"), post) == 0
-    assert "INTRADAY REVERSAL" in got[0] and "-3.5% since the open" in got[0] and got[0].chart == "R"
-    assert N.reminder(p, at(DAY, "15:00:20"), post) == 1 and "exits at 15:15" in got[-1] and "exit at the close" not in got[-1]
+    assert "INTRADAY REVERSAL" in got[0] and "since the open" not in got[0] and got[0].chart == "R"
+    assert N.reminder(p, at(DAY, "15:00:20"), post) == 1 and "15:15" not in got[-1]
     done = [dict(t, exit=99.0, net_pct=-0.012, pnl=-240.0), dict(t, symbol="S", exit=102.0, net_pct=0.018, pnl=360.0)]
     put(p, "reversal_now.json", rev("closed", closed=[old] + done))
     assert N.morning(p, at(DAY, "15:25:20"), post) == 2 and N.summary(p, at(DAY, "15:36:00"), post) == 1
@@ -154,5 +154,11 @@ def test_intraday_reversal(box):
 def test_intraday_reversal_says_once_that_it_stays_out(box):
     p, got, post = box
     put(p, "reversal.json", rev("regime_off"))
-    assert N.morning(p, at(DAY, "10:15:05"), post) == 1 and N.morning(p, at(DAY, "10:20:05"), post) == 0 and "-0.35%" in got[0]
+    assert N.morning(p, at(DAY, "10:15:05"), post) == 1 and N.morning(p, at(DAY, "10:20:05"), post) == 0 and "%" not in got[0]
     assert N.morning(p, at("2026-12-24", "10:00:00"), post) == 0
+
+
+def test_no_message_explains_a_rule(box):
+    text = "\n".join(N.samples())
+    for w in ("average", "Exit at", "Exit when", "Delivery", "top fifth", "since the open", "last close  (", "15:05", "15:15", "weak", "results against"):
+        assert w not in text, w
