@@ -909,13 +909,6 @@ def main():
             dp = dip.live_update(OUT / "dip.json", D, json.loads(lf.read_text()) if lf.exists() else None, bool(pfin), now, grp, dip.angel_minutes() if angel_data.enabled() else None)
             dump("dip.json", dp)
             print("leader dip: closed", len(dp["closed"]), "today", len(dp["today"]["trades"]))
-            try:
-                import combo
-                cb = combo.live_update(OUT / "combo.json", D, frames, bool(pfin), now, grp, dp)
-                dump("combo.json", cb)
-                print("weekly + dip: value", cb["summary"]["equity_now"], "open", len(cb["positions"]), "closed", len(cb["closed"]))
-            except Exception as ex:
-                print("weekly + dip skipped:", ex)
         except Exception as ex:
             print("leader dip skipped:", ex)
     except Exception as ex:
