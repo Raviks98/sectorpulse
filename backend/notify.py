@@ -1,6 +1,7 @@
 """Telegram alerts for new paper trades. It only reads the files the scans save, so no rule is changed by it. Educational use only.
 
-  morning(out, now)  Dawn Auction (expected list before the open, then the trades), 9:30 Leader Dip and 9:15 Reclaim; called inside the morning scan
+  morning(out, now)  Dawn Auction (expected list before the open, then the trades), 9:30 Leader Dip and 9:15 Reclaim; also their exits; called inside the morning scan and the follow-up
+  reminder, summary  what is still open at 15:00, and the day's result after the close; called by the follow-up (reclaim_live.py follow)
   daily(out, now)    A-Grade Setups (Daily) and Weekly Leaders; called after each full scan, finds something only once a day's bar is final
   riders(out, now)   Results Riders: the evening's buys and sells, then the opening prices the next morning; own list telegram_riders.json
   python backend/notify.py daily | riders | test      (test sends one sample of each kind)
@@ -114,6 +115,79 @@ def unsent(path, rows, key):
     return [r for r in rows if key(r) not in sent]
 
 
+def day_trades(out, now):
+    """Every intraday paper trade of today in one shape. pct and pnl are after costs; a Reclaim trade counts as 20,000 rupees like the other two.
+    Dawn Auction and 9:30 Leader Dip trades end at the close, so they are done once their prices were taken at 15:36 or later."""
+    today, T = now.date().isoformat(), []
+    d = load(out / "dawn_live.json")
+    if d.get("date") == today and d.get("status") == "live":
+        ts = dt.datetime.fromtimestamp(d.get("ts") or 0, IST)
+        ended = ts.date().isoformat() == today and ts.strftime("%H:%M") >= "15:36"
+        for kind, setup, rows in (("dawn", "Dawn Auction", d.get("trades", [])), ("dip", "9:30 Leader Dip", (d.get("dip") or {}).get("trades", []))):
+            for t in rows:
+                if t.get("entry") and t.get("exit") and t.get("pct") is not None:
+                    hit = t.get("reason") == "target"
+                    T.append(dict(key=f"{kind}out:{today}:{t['symbol']}", setup=setup, symbol=t["symbol"], group=t.get("group"), entry=t["entry"], exit=t["exit"], pct=t["pct"], pnl=t.get("pnl") or 0,
+                                  done=hit or ended, why="🎯 Target hit" if hit else "⏰ Closed at the end of the day"))
+    led = load(out / "reclaim_ledger.json")
+    for e in led if isinstance(led, list) else []:
+        if e.get("d") == today and e.get("r") is not None and e.get("exit") and e.get("risk_pct") and e.get("st") != "gap":
+            pct = e["r"] * e["risk_pct"]
+            why = dict(target="🎯 Target hit", stop="🔴 Stop hit", eod="⏰ Closed at the 15:05 cut-off").get(e["st"], "Still open")
+            T.append(dict(key="reclaimout:" + e["id"], setup="9:15 Reclaim", symbol=e["s"], group=e.get("grp"), entry=e["entry"], exit=e["exit"], pct=pct, pnl=20000 * pct / 100,
+                          done=bool(e.get("done")), why=why + (f" in the {esc(e.get('exit_t'))} candle" if e["st"] in ("target", "stop") else "")))
+    return T
+
+
+def exit_card(setup, symbol, group, entry, price, pct, notes):
+    return card("✅" if pct > 0 else "❌", setup + " · Exit", symbol, group, [f"🏁 Exit  {rs(price)}", f"🟢 Entry was  {rs(entry)}", f"📊 Result  {pct:+.1f}% after costs"], notes)
+
+
+def exit_items(out, now, path):
+    sent, today = load(path).get("sent", {}), now.date().isoformat()
+    items = [([t["key"]], exit_card(t["setup"], t["symbol"], t["group"], t["entry"], t["exit"], t["pct"], [t["why"]])) for t in day_trades(out, now) if t["done"] and t["key"] not in sent]
+    led = load(out / "reclaim_ledger.json")
+    for e in led if isinstance(led, list) else []:
+        if e.get("d") == today and e.get("st") == "gap" and "reclaim:" + e["id"] in sent:
+            items.append((["reclaimout:" + e["id"]], card("🚫", "9:15 Reclaim · Cancelled", e["s"], e.get("grp"), ["No trade: the entry candle opened at or under the stop"])))
+    return items
+
+
+money = lambda v: ("+" if v >= 0 else "-") + f"₹{abs(v):,.0f}"
+
+
+def reminder(out=OUT, now=None, post=send):
+    """15:00: what is still open. Nothing is sent when everything is closed."""
+    now = now or dt.datetime.now(IST)
+    left = [t for t in day_trades(out, now) if not t["done"]]
+    if not enabled() or not left:
+        return 0
+    today = now.date().isoformat()
+    text = f"⏰ <b>SQUARE-OFF REMINDER</b>\n{len(left)} trade{'s' * (len(left) != 1)} still open\n\n" + "\n\n".join(
+        f"<b>{esc(t['symbol'])}</b> · {t['setup']}\nLast {rs(t['exit'])}  ({t['pct']:+.1f}% after costs)" for t in left)
+    text += "\n\n🚪 " + " ".join(x for x in ("9:15 Reclaim exits at 15:05." if any(t["setup"] == "9:15 Reclaim" for t in left) else "",
+                                          "Dawn Auction and 9:30 Leader Dip exit at the close." if any(t["setup"] != "9:15 Reclaim" for t in left) else "") if x) + FOOT
+    return once(out / "telegram_morning.json", [([f"reminder:{today}"], text)], today, post)
+
+
+def summary(out=OUT, now=None, post=send):
+    now = now or dt.datetime.now(IST)
+    T = day_trades(out, now)
+    if not enabled() or not T:
+        return 0
+    today, D = now.date().isoformat(), [t for t in T if t["done"]]
+    win = sum(t["pct"] > 0 for t in D)
+    text = f"📋 <b>DAY SUMMARY</b> · {now.strftime('%d %b')}\n{len(D)} trade{'s' * (len(D) != 1)}: {win} won, {len(D) - win} lost\n💰 Total  <b>{money(sum(t['pnl'] for t in D))}</b>\n"
+    for s in ("Dawn Auction", "9:30 Leader Dip", "9:15 Reclaim"):
+        q = [t for t in D if t["setup"] == s]
+        if q:
+            text += f"\n<b>{s}</b>  {money(sum(t['pnl'] for t in q))}\n" + "\n".join(f"{'✅' if t['pct'] > 0 else '❌'} {esc(t['symbol'])}  {t['pct']:+.1f}%" for t in q) + "\n"
+    miss = [t for t in T if not t["done"]]
+    if miss:
+        text += "\nNo final price yet: " + ", ".join(esc(t["symbol"]) for t in miss) + "\n"
+    return once(out / "telegram_morning.json", [([f"summary:{today}"], text + "\nAfter costs, about ₹20,000 a trade. The evening scan can change the last prices slightly." + FOOT)], today, post)
+
+
 def morning_items(out, now, path):
     today, items = now.date().isoformat(), []
     d = load(out / "dawn_live.json")
@@ -143,7 +217,10 @@ def morning_items(out, now, path):
 def morning(out=OUT, now=None, post=send):
     now = now or dt.datetime.now(IST)
     path = out / "telegram_morning.json"
-    return once(path, morning_items(out, now, path), now.date().isoformat(), post) if enabled() else 0
+    if not enabled():
+        return 0
+    today = now.date().isoformat()
+    return once(path, morning_items(out, now, path), today, post) + once(path, exit_items(out, now, path), today, post)
 
 
 def started(out=OUT, now=None, post=send):
@@ -167,6 +244,9 @@ def daily_items(out, now, path):
         items.append(([f"agrade:{s['signal']}:{s['symbol']}"], card("⭐", "A-Grade Setup", s["symbol"], s.get("group"), [
             f"🟢 Opened  {rs(base)} on {esc(s.get('live_day'))}" if s.get("live_open") else f"🟢 Buy at the next open\n💰 Last close  {rs(base)}",
             f"🔴 Stop  {rs(s['stop'])}{move(s['stop'], base)}", f"🎯 Target  {rs(s['target'])}{move(s['target'], base)}"], ["🚪 Exit at the stop, the target, or after 60 trading days"])))
+    names = dict(target="🎯 Target hit", stop="🔴 Stop hit", time="⏰ Closed after 60 trading days", data="Closed at the last good price: a split or demerger reset it")
+    for c in unsent(path, [c for c in load(out / "portfolio.json").get("closed", []) if fresh(c.get("exit_date"))], lambda c: f"agradeout:{c['exit_date']}:{c['symbol']}"):
+        items.append(([f"agradeout:{c['exit_date']}:{c['symbol']}"], exit_card("A-Grade Setup", c["symbol"], c.get("group"), c["entry"], c["exit"], c["pct"], [f"{names.get(c.get('reason'), 'Closed')} on {esc(c['exit_date'])}"])))
     w = load(out / "weekly_leaders.json")
     m, nw = w.get("market") or {}, w.get("now") or {}
     held = {p["symbol"] for p in w.get("positions", [])}
@@ -177,6 +257,15 @@ def daily_items(out, now, path):
         if buy:
             items.append(([f"weekly:{m['date']}"], f"📅 <b>WEEKLY LEADERS</b>\n🟢 Buy at the next open · {len(buy)} stock{'s' * (len(buy) != 1)}\n\n" + "\n".join(
                 f"{x['rank']}. {stock(x['symbol'])}  {rs(x['close'])}" for x in buy) + "\n\nPrices are the last close\n🚪 Exit when it leaves the top fifth. No stop, no target." + FOOT))
+    if m.get("date") and fresh(m["date"]) and not opened:
+        out_ = unsent(path, [p for p in w.get("positions", []) if p.get("go") or not m.get("on")], lambda p: f"wsell:{m['date']}:{p['symbol']}")
+        if out_:
+            items.append(([f"wsell:{m['date']}:{p['symbol']}" for p in out_], f"📅 <b>WEEKLY LEADERS</b>\n🔴 Sell at the next open · {len(out_)} stock{'s' * (len(out_) != 1)}\n\n" + "\n".join(
+                f"• {stock(p['symbol'])}  {rs(p['last'])}{move(p['last'], p['entry'])}" for p in out_) + "\n\n" + ("They left the top fifth." if m.get("on") else "The market check turned off.") + " Prices are the last close." + FOOT))
+    sold = unsent(path, [c for c in w.get("closed", []) if fresh(c.get("exit_date"))], lambda c: f"wsold:{c['exit_date']}:{c['symbol']}")
+    if sold:
+        items.append(([f"wsold:{c['exit_date']}:{c['symbol']}" for c in sold], f"📅 <b>WEEKLY LEADERS</b>\n🏁 Sold at the open · {len(sold)} stock{'s' * (len(sold) != 1)}\n\n" + "\n".join(
+            f"{'✅' if c['pct'] > 0 else '❌'} {stock(c['symbol'])}  {rs(c['exit'])}  ({c['pct']:+.1f}% after costs)" for c in sold) + "\n" + FOOT))
     got = [p for p in nw.get("positions", []) if p["symbol"] in (nw.get("bought") or []) and fresh(p.get("entry_date"))]
     sent = load(path).get("sent", {})
     if got and not any(k.startswith("weekly:") and 0 <= (dt.date.fromisoformat(got[0]["entry_date"]) - dt.date.fromisoformat(k[7:17])).days <= 6 for k in sent):
