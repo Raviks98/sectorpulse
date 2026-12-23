@@ -22,6 +22,7 @@ import time
 import angel_data as A
 import dawn
 import dip
+import notify
 import reclaim as R
 import reclaim_data as D
 import reversal as V
@@ -58,6 +59,14 @@ def jsave(name, obj):
 
 def now_ist():
     return dt.datetime.now(IST)
+
+
+def tell(now, step=None):
+    """Telegram alerts for what the files now hold. Never allowed to disturb the scan."""
+    try:
+        (step or notify.morning)(OUT, now)
+    except Exception as e:
+        print("telegram alerts skipped:", type(e).__name__)
 
 
 def bar_start(t):
@@ -336,6 +345,7 @@ def preopen(api, sleep=time.sleep, clock=now_ist):
             log["moving"].append(res["moving"])
             if began.strftime("%H:%M") >= "09:00":
                 jsave("dawn_live.json", res)
+                tell(clock())
             jsave("dawn_probe.json", log)
         sleep(max(3, 30 - (clock() - began).total_seconds()))
     return f"{len(log['times'])} looks, {log['moving'][-1] if log['moving'] else 0} stocks with a moving price"
@@ -426,6 +436,7 @@ def scan(api_factory=None, sleep=time.sleep, clock=now_ist):
             print("dawn auction:", dawn_check(api, clock(), sleep=sleep))
         except Exception as e:
             print("dawn auction check failed:", A.scrub(e))
+        tell(clock())
 
     dip_at = now.replace(hour=DIP_AT[0], minute=DIP_AT[1], second=DIP_AT[2], microsecond=0)
     dip_done = False
@@ -435,7 +446,10 @@ def scan(api_factory=None, sleep=time.sleep, clock=now_ist):
             print("leader dip:", dip_check(api, clock(), sleep=sleep))
         except Exception as e:
             print("leader dip check failed:", A.scrub(e))
+        tell(clock())
 
+    if clock().strftime("%H:%M") < SCAN_END:
+        tell(clock(), notify.started)
     try:
         print("pre-open:", preopen(api, sleep=sleep, clock=clock))
     except Exception as e:
@@ -471,6 +485,7 @@ def scan(api_factory=None, sleep=time.sleep, clock=now_ist):
         try:
             r = cycle(api, toks, st, ledger, liq, groups, now, pq, pc, sleep=sleep)
             if r != "closed":
+                tell(clock())
                 dawn_step()
                 if dip_done:
                     dip_step()
