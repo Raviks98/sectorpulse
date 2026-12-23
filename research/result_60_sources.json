@@ -1,0 +1,323 @@
+{
+"deliv_02012018": {
+"code": 404,
+"size": 3533,
+"sec": 0.4,
+"head": "<!DOCTYPE html>\r\n<html lang=\"en\">\r\n\r\n<head>\r\n    <meta charset=\"UTF-8\">\r\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\r\n    <meta http-equiv=\"Content-Type\" content=\"text/html; charset=utf-8\" />\r\n    <meta http-equiv=\"Content-Type\" content=\"text/html; charset=ISO-8859-1\">\r\n    <meta http-equiv=\"X-UA-Compatible\" content=\""
+},
+"poi_02012018": {
+"code": 200,
+"size": 901,
+"sec": 0.3,
+"head": "\"Participant wise Open Interest (no. of contracts) in Equity Derivatives as on Jan 02, 2018\",,,,,,,,,,,,,,\r\nClient Type,Future Index Long,Future Index Short,Future Stock Long,Future Stock Short,Option Index Call Long,Option Index Put Long,Option Index Call Short,Option Index Put Short,Option Stock Call Long,Option Stock Put Long,Option Stock Call Short,Option Stock Put Short,Total Long Contracts,Total Short Contracts\r\nClient,196575,211674,1160614,338899,471561,598269,571654,829906,180626,65023,136445,78583,2672668,2167161\r\nDII,23663,29962,27615,774217,62061,87179,0,0,0,0,0,0,200518,804179\r\nFII,112731,54914,386403,542780,181666,298743,81005,125350,11008,12045,16407,8681,1002596,829137\r\nPro,18"
+},
+"pvol_02012018": {
+"code": 200,
+"size": 894,
+"sec": 0.4,
+"head": "\"Participant wise Trading Volume (no. of contracts) in Equity Derivatives as on Jan 02, 2018\",,,,,,,,,,,,,,\r\nClient Type,Future Index Long,Future Index Short,Future Stock Long,Future Stock Short,Optio"
+},
+"idx_02012018": {
+"code": 200,
+"size": 7203,
+"sec": 0.4,
+"head": "Index Name,Index Date,Open Index Value,High Index Value,Low Index Value,Closing Index Value,Points Change,Change(%),Volume,Turnover (Rs. Cr.),P/E,P/B,Div Yield\nNifty 50,02-01-2018,10477.55,10495.2,10404.65,10442.2,6.65,.06,158092430,8665.47,26.7,3.52,1.09\nNifty Next 50,02-01-2018,31022.85,31060.1,30554.3,30798.3,-101.3,-.33,197622545,3664.29,37.61,3.6,.99\nNifty 100,02-01-2018,10941.6,10959,10854.4"
+},
+"mto_02012018": {
+"code": 200,
+"size": 61222,
+"sec": 0.4,
+"head": "Security Wise Delivery Position - Compulsory Rolling Settlement\n10,MTO,02012018,792321844,0001641\nTrade Date <02-JAN-2018>,Settlement Type <N>,Settlement No <2018002>,Settlement Date <04-JAN-2018>\nRecord Type,Sr No,Name of Security,Quantity Traded,Deliverable Quantity(gross across client level),% of"
+},
+"deliv_02012019": {
+"code": 404,
+"size": 3923,
+"sec": 0.3,
+"head": "<!DOCTYPE html>\r\n<html lang=\"en\">\r\n\r\n<head>\r\n    <meta charset=\"UTF-8\">\r\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\r\n    <meta http-equiv=\"Content-Type\" content=\"text/html; charset=utf-8\" />\r\n    <meta http-equiv=\"Content-Type\" content=\"text/html; charset=ISO-8859-1\">\r\n    <meta http-equiv=\"X-UA-Compatible\" content=\""
+},
+"poi_02012019": {
+"code": 200,
+"size": 907,
+"sec": 1.0,
+"head": "\"Participant wise Open Interest (no. of contracts) in Equity Derivatives as on January 02, 2019\",,,,,,,,,,,,,,\r\nClient Type,Future Index Long,Future Index Short,Future Stock Long,Future Stock Short,Option Index Call Long,Option Index Put Long,Option Index Call Short,Option Index Put Short,Option Stock Call Long,Option Stock Put Long,Option Stock Call Short,Option Stock Put Short,Total Long Contracts,Total Short Contracts\r\nClient,136626,188248,842400,200089,716857,603558,722582,851527,176152,67619,144698,97465,2543212,2204609\r\nDII,79654,18833,12714,976637,24357,88438,0,0,0,0,0,0,205163,995470\r\nFII,169205,170209,787724,513301,161448,293155,38223,83499,21800,21430,14941,16767,1454762,836940\r\nPr"
+},
+"pvol_02012019": {
+"code": 200,
+"size": 915,
+"sec": 0.3,
+"head": "\"Participant wise Trading Volume (no. of contracts) in Equity Derivatives as on January 02, 2019\",,,,,,,,,,,,,,\r\nClient Type,Future Index Long,Future Index Short,Future Stock Long,Future Stock Short,O"
+},
+"idx_02012019": {
+"code": 200,
+"size": 7607,
+"sec": 0.5,
+"head": "Index Name,Index Date,Open Index Value,High Index Value,Low Index Value,Closing Index Value,Points Change,Change(%),Volume,Turnover (Rs. Cr.),P/E,P/B,Div Yield\r\nNifty 50,02-01-2019,10868.85,10895.35,10735.05,10792.5,-117.6,-1.08,309665939,15352.25,26,3.36,1.25\r\nNifty Next 50,02-01-2019,28074.05,28188.4,27801.75,27876.95,-234.7,-.83,167334185,3410.28,41.96,3.93,.88\r\nNifty 100,02-01-2019,11110.15,11"
+},
+"mto_02012019": {
+"code": 200,
+"size": 62489,
+"sec": 0.4,
+"head": "Security Wise Delivery Position - Compulsory Rolling Settlement\n10,MTO,02012019,371928763,0001716\nTrade Date <02-JAN-2019>,Settlement Type <N>,Settlement No <2019002>,Settlement Date <04-JAN-2019>\nRecord Type,Sr No,Name of Security,Quantity Traded,Deliverable Quantity(gross across client level),% of"
+},
+"deliv_02012020": {
+"code": 200,
+"size": 214885,
+"sec": 0.3,
+"head": "SYMBOL, SERIES, DATE1, PREV_CLOSE, OPEN_PRICE, HIGH_PRICE, LOW_PRICE, LAST_PRICE, CLOSE_PRICE, AVG_PRICE, TTL_TRD_QNTY, TURNOVER_LACS, NO_OF_TRADES, DELIV_QTY, DELIV_PER\n20MICRONS, EQ, 02-Jan-2020, 35.80, 36.00, 36.20, 35.10, 35.80, 35.55, 35.51, 25846, 9.18, 247, 17500, 67.71\n21STCENMGM, EQ, 02-Jan-2020, 15.30, 15.45, 15.60, 15.45, 15.60, 15.60, 1"
+},
+"poi_02012020": {
+"code": 200,
+"size": 901,
+"sec": 0.5,
+"head": "Participant wise Open Interest (no. of contracts) in Equity Derivatives as on Jan 02 2020,,,,,,,,,,,,,,\r\nClient Type,Future Index Long,Future Index Short,Future Stock Long,\"Future Stock Short\t\",Option Index Call Long,Option Index Put Long,Option Index Call Short,Option Index Put Short,Option Stock Call Long,Option Stock Put Long,Option Stock Call Short,Option Stock Put Short,\"Total Long Contracts\t\",Total Short Contracts\r\nClient,123136,128358,735606,210830,320823,443499,438439,620983,164523,84536,139785,108300,1872123,1646695\r\nDII,44661,35658,17665,1099112,4317,65841,0,0,0,0,654,0,132484,1135424\r\nFII,64503,53261,972264,464745,169106,228210,48060,81411,8794,14076,9318,9084,1456953,665879\r\nPro,"
+},
+"pvol_02012020": {
+"code": 200,
+"size": 922,
+"sec": 0.3,
+"head": "Participant wise Trading Volume (no. of contracts) in Equity Derivatives as on Jan 02 2020,,,,,,,,,,,,,,\r\nClient Type,Future Index Long,Future Index Short,Future Stock Long,\"Future Stock Short\t\",Optio"
+},
+"idx_02012020": {
+"code": 200,
+"size": 7619,
+"sec": 0.3,
+"head": "Index Name,Index Date,Open Index Value,High Index Value,Low Index Value,Closing Index Value,Points Change,Change(%),Volume,Turnover (Rs. Cr.),P/E,P/B,Div Yield\r\nNifty 50,02-01-2020,12198.55,12289.9,12195.25,12282.2,99.7,.82,407697594,15256.55,28.56,3.79,1.23\r\nNifty Next 50,02-01-2020,28325.45,28552.8,28314.55,28535.4,242.05,.86,229906379,4109.02,65.96,3.89,1.14\r\nNifty 100,02-01-2020,12294.95,12387"
+},
+"mto_02012020": {
+"code": 200,
+"size": 64859,
+"sec": 1.0,
+"head": "Security Wise Delivery Position - Compulsory Rolling Settlement\n10,MTO,02012020,516009315,0001765\nTrade Date <02-JAN-2020>,Settlement Type <N>\nRecord Type,Sr No,Name of Security,Quantity Traded,Deliverable Quantity(gross across client level),% of Deliverable Quantity to Traded Quantity\n20,1,20MICRON"
+},
+"deliv_01062021": {
+"code": 200,
+"size": 230526,
+"sec": 0.4,
+"head": "SYMBOL, SERIES, DATE1, PREV_CLOSE, OPEN_PRICE, HIGH_PRICE, LOW_PRICE, LAST_PRICE, CLOSE_PRICE, AVG_PRICE, TTL_TRD_QNTY, TURNOVER_LACS, NO_OF_TRADES, DELIV_QTY, DELIV_PER\n20MICRONS, EQ, 01-Jun-2021, 64.10, 65.95, 65.95, 58.75, 59.45, 59.35, 60.35, 456527, 275.50, 4260, 259809, 56.91\n21STCENMGM, EQ, 01-Jun-2021, 15.10, 15.40, 15.40, 15.20, 15.25, 15."
+},
+"poi_01062021": {
+"code": 200,
+"size": 924,
+"sec": 0.4,
+"head": "\"Participant wise Open Interest (no. of contracts) in Equity Derivatives as on Jun 01,2021\",,,,,,,,,,,,,,\r\nClient Type,Future Index Long,Future Index Short,Future Stock Long,\"Future Stock Short\t\",Option Index Call Long,Option Index Put Long,Option Index Call Short,Option Index Put Short,Option Stock Call Long,Option Stock Put Long,Option Stock Call Short,Option Stock Put Short,\"Total Long Contracts\t\",Total Short Contracts\r\nClient,111713,148586,1040919,156187,1164077,1148750,1190350,1293172,594087,178810,354281,269015,4238356,3411591\r\nDII,2263,44555,31001,1080787,267,50738,0,0,0,0,36803,0,84269,1162145\r\nFII,105243,16974,718258,697549,297185,319821,191296,188020,39703,34459,57635,37119,1514669"
+},
+"pvol_01062021": {
+"code": 200,
+"size": 931,
+"sec": 0.4,
+"head": "\"Participant wise Trading Volume (no. of contracts) in Equity Derivatives as on Jun 01,2021\",,,,,,,,,,,,,,\r\nClient Type,Future Index Long,Future Index Short,Future Stock Long,\"Future Stock Short\t\",Opt"
+},
+"idx_01062021": {
+"code": 200,
+"size": 8544,
+"sec": 0.3,
+"head": "Index Name,Index Date,Open Index Value,High Index Value,Low Index Value,Closing Index Value,Points Change,Change(%),Volume,Turnover (Rs. Cr.),P/E,P/B,Div Yield\nNifty 50,01-06-2021,15629.65,15660.75,15528.3,15574.85,-7.95,-.05,409562322,27964.09,28.87,4.39,1.07\nNifty Next 50,01-06-2021,37872.45,37935.05,37450.8,37688.1,-40.45,-.11,339148221,7726.11,31.48,5.1,.99\nNifty 100,01-06-2021,15848,15875.15,"
+},
+"mto_01062021": {
+"code": 200,
+"size": 70815,
+"sec": 0.4,
+"head": "Security Wise Delivery Position - Compulsory Rolling Settlement\n10,MTO,01062021,1077533423,0001888\nTrade Date <01-JUN-2021>,Settlement Type <N>\nRecord Type,Sr No,Name of Security,Quantity Traded,Deliverable Quantity(gross across client level),% of Deliverable Quantity to Traded Quantity\n20,1,20MICRO"
+},
+"deliv_03012022": {
+"code": 200,
+"size": 251873,
+"sec": 0.4,
+"head": "SYMBOL, SERIES, DATE1, PREV_CLOSE, OPEN_PRICE, HIGH_PRICE, LOW_PRICE, LAST_PRICE, CLOSE_PRICE, AVG_PRICE, TTL_TRD_QNTY, TURNOVER_LACS, NO_OF_TRADES, DELIV_QTY, DELIV_PER\n1018GS2026, GS, 03-Jan-2022, 100.00, 95.05, 95.05, 95.05, 95.05, 95.05, 95.05, 10, 0.01, 1, 10, 100.00\n20MICRONS, EQ, 03-Jan-2022, 63.45, 63.95, 64.55, 61.70, 62.10, 62.10, 62.54, "
+},
+"poi_03012022": {
+"code": 200,
+"size": 924,
+"sec": 0.3,
+"head": "\"\"Participant wise Open Interest (no. of contracts) in Equity Derivatives as on Jan 03,2022\"\",,,,,,,,,,,,,,\r\nClient Type,Future Index Long,Future Index Short,Future Stock Long,Future Stock Short\t,Option Index Call Long,Option Index Put Long,Option Index Call Short,Option Index Put Short,Option Stock Call Long,Option Stock Put Long,Option Stock Call Short,Option Stock Put Short,Total Long Contracts\t,Total Short Contracts\r\nClient,170144,163764,1448260,169503,1406545,2282579,1500671,2324827,508110,220003,358567,297100,6035640,4814432\r\nDII,14304,71357,38071,1691586,819,80747,0,0,0,0,34877,0,133941,1797820\r\nFII,127535,55563,913854,711756,306326,342071,216510,230730,43094,42159,54464,34277,1775038"
+},
+"pvol_03012022": {
+"code": 200,
+"size": 939,
+"sec": 0.3,
+"head": "\"\"Participant wise Trading Volume (no. of contracts) in Equity Derivatives as on Jan 03,2022\"\",,,,,,,,,,,,,,\r\nClient Type,Future Index Long,Future Index Short,Future Stock Long,Future Stock Short\t,Opt"
+},
+"idx_03012022": {
+"code": 200,
+"size": 9168,
+"sec": 0.3,
+"head": "Index Name,Index Date,Open Index Value,High Index Value,Low Index Value,Closing Index Value,Points Change,Change(%),Volume,Turnover (Rs. Cr.),P/E,P/B,Div Yield\nNifty 50,03-01-2022,17387.15,17646.65,17383.3,17625.7,271.65,1.57,200456430,16181.36,24.49,4.44,1.17\nNifty Next 50,03-01-2022,42323.5,42607.9,42289.65,42549.7,331.8,.79,375226882,4963.08,23.12,4.34,1.36\nNifty 100,03-01-2022,17654.45,17894.1"
+},
+"mto_03012022": {
+"code": 200,
+"size": 74029,
+"sec": 0.3,
+"head": "Security Wise Delivery Position - Compulsory Rolling Settlement\n10,MTO,03012022,1211700233,0001978\nTrade Date <03-JAN-2022>,Settlement Type <N>\nRecord Type,Sr No,Name of Security,Quantity Traded,Deliverable Quantity(gross across client level),% of Deliverable Quantity to Traded Quantity\n20,1,1018GS2"
+},
+"deliv_01062023": {
+"code": 200,
+"size": 272715,
+"sec": 0.3,
+"head": "SYMBOL, SERIES, DATE1, PREV_CLOSE, OPEN_PRICE, HIGH_PRICE, LOW_PRICE, LAST_PRICE, CLOSE_PRICE, AVG_PRICE, TTL_TRD_QNTY, TURNOVER_LACS, NO_OF_TRADES, DELIV_QTY, DELIV_PER\n20MICRONS, EQ, 01-Jun-2023, 92.25, 92.30, 94.20, 92.10, 92.45, 92.65, 93.22, 126687, 118.10, 2672, 61954, 48.90\n21STCENMGM, EQ, 01-Jun-2023, 17.85, 17.85, 18.20, 17.75, 18.15, 17.9"
+},
+"poi_01062023": {
+"code": 200,
+"size": 932,
+"sec": 0.4,
+"head": "\"\"Participant wise Open Interest (no. of contracts) in Equity Derivatives as on Jun 01,2023\"\",,,,,,,,,,,,,,\r\nClient Type,Future Index Long,Future Index Short,Future Stock Long,Future Stock Short\t,Option Index Call Long,Option Index Put Long,Option Index Call Short,Option Index Put Short,Option Stock Call Long,Option Stock Put Long,Option Stock Call Short,Option Stock Put Short,Total Long Contracts\t,Total Short Contracts\r\nClient,154512,154319,1302507,235700,2597047,1838549,2596577,2215032,871406,360230,587974,465430,7124251,6255031\r\nDII,50808,44416,55289,1449996,401,93826,0,0,0,0,61174,0,200324,1555586\r\nFII,62412,74464,1293390,1121491,584609,611704,377077,311830,38499,46155,65486,40470,263676"
+},
+"pvol_01062023": {
+"code": 200,
+"size": 958,
+"sec": 0.3,
+"head": "\"\"Participant wise Trading Volume (no. of contracts) in Equity Derivatives as on Jun 01,2023\"\",,,,,,,,,,,,,,\r\nClient Type,Future Index Long,Future Index Short,Future Stock Long,Future Stock Short\t,Opt"
+},
+"idx_01062023": {
+"code": 200,
+"size": 10492,
+"sec": 0.3,
+"head": "Index Name,Index Date,Open Index Value,High Index Value,Low Index Value,Closing Index Value,Points Change,Change(%),Volume,Turnover (Rs. Cr.),P/E,P/B,Div Yield\nNifty 50,01-06-2023,18579.4,18580.3,18464.55,18487.75,-46.65,-.25,265630759,24056.99,21.53,4.32,1.36\nNifty Next 50,01-06-2023,42132.9,42320.9,42067.8,42154.7,105.4,.25,200025788,7731.31,28.15,4.68,1.64\nNifty 100,01-06-2023,18482.85,18493.25"
+},
+"mto_01062023": {
+"code": 200,
+"size": 86042,
+"sec": 0.7,
+"head": "Security Wise Delivery Position - Compulsory Rolling Settlement\n10,MTO,01062023,1097154076,0002311\nTrade Date <01-JUN-2023>,Settlement Type <N>\nRecord Type,Sr No,Name of Security,Quantity Traded,Deliverable Quantity(gross across client level),% of Deliverable Quantity to Traded Quantity\n20,1,182D021"
+},
+"deliv_21122026": {
+"code": 200,
+"size": 406269,
+"sec": 0.3,
+"head": "SYMBOL, SERIES, DATE1, PREV_CLOSE, OPEN_PRICE, HIGH_PRICE, LOW_PRICE, LAST_PRICE, CLOSE_PRICE, AVG_PRICE, TTL_TRD_QNTY, TURNOVER_LACS, NO_OF_TRADES, DELIV_QTY, DELIV_PER\n20MICRONS, EQ, 21-Dec-2026, 167.58, 171.00, 171.00, 163.60, 165.32, 165.88, 165.38, 52474, 86.78, 1797, 31232, 59.52\n21STCENMGM, BE, 21-Dec-2026, 51.24, 51.49, 52.00, 50.00, 51.99,"
+},
+"poi_21122026": {
+"code": 200,
+"size": 975,
+"sec": 0.3,
+"head": "\"\"Participant wise Open Interest (no. of contracts) in Equity Derivatives as on Dec 21, 2026\"\",,,,,,,,,,,,,,\nClient Type,Future Index Long,Future Index Short,Future Stock Long,Future Stock Short       ,Option Index Call Long,Option Index Put Long,Option Index Call Short,Option Index Put Short,Option Stock Call Long,Option Stock Put Long,Option Stock Call Short,Option Stock Put Short,Total Long Contracts      ,Total Short Contracts\nClient,183229,71151,3416299,294819,4999810,3113689,4721636,3613097,2911388,896803,1426869,1066631,15521218,11194202\nDII,42095,28926,371554,4514869,8699,51434,2188,1274,37444,43844,543334,30520,555070,5121111\nFII,45190,145279,3483973,2781522,741505,906571,963839,612"
+},
+"pvol_21122026": {
+"code": 200,
+"size": 987,
+"sec": 0.4,
+"head": "\"\"Participant wise Trading Volume (no. of contracts) in Equity Derivatives as on Dec 21, 2026\"\",,,,,,,,,,,,,,\r\nClient Type,Future Index Long,Future Index Short,Future Stock Long,Future Stock Short    "
+},
+"idx_21122026": {
+"code": 200,
+"size": 17980,
+"sec": 0.4,
+"head": "Index Name,Index Date,Open Index Value,High Index Value,Low Index Value,Closing Index Value,Points Change,Change(%),Volume,Turnover (Rs. Cr.),P/E,P/B,Div Yield\nNifty 50,21-12-2026,25730.15,25761.15,25532.85,25562.55,-166.0,-.65,320977090,41159.92,20.82,3.14,1.34\nNifty Next 50,21-12-2026,73196.55,73277.1,72111.4,72284.4,-761.05,-1.04,483874223,12038.12,17.52,3.47,1.29\nNifty 100,21-12-2026,26602.25,"
+},
+"mto_21122026": {
+"code": 200,
+"size": 132456,
+"sec": 0.5,
+"head": "Security Wise Delivery Position - Compulsory Rolling Settlement\n10,MTO,21122026,1789298995,0003557\nTrade Date <21-DEC-2026>,Settlement Type <N>\nRecord Type,Sr No,Name of Security,Quantity Traded,Deliverable Quantity(gross across client level),% of Deliverable Quantity to Traded Quantity\n20,1,1003IIF"
+},
+"bhav_2018": {
+"code": 200,
+"size": 171673,
+"sec": 1.0,
+"head": "SYMBOL,SERIES,OPEN,HIGH,LOW,CLOSE,LAST,PREVCLOSE,TOTTRDQTY,TOTTRDVAL,TIMESTAMP,TOTALTRADES,ISIN,\n20MICRONS,EQ,58.75,60.55,57.65,58.05,58,58.75,173946,10190754.15,02-JAN-2018,994,INE144J01027,\n3IINFOTECH,EQ,9.2,9.2,8.4,8.4,8.4,8.8,15500852,136690216.6,02-JAN-2018,6417,INE748C01020,\n3MINDIA,EQ,19424,1"
+},
+"bhav_2026": {
+"code": 200,
+"size": 646531,
+"sec": 0.3,
+"head": "TradDt,BizDt,Sgmt,Src,FinInstrmTp,FinInstrmId,ISIN,TckrSymb,SctySrs,XpryDt,FininstrmActlXpryDt,StrkPric,OptnTp,FinInstrmNm,OpnPric,HghPric,LwPric,ClsPric,LastPric,PrvsClsgPric,UndrlygPric,SttlmPric,OpnIntrst,ChngInOpnIntrst,TtlTradgVol,TtlTrfVal,TtlNbOfTxsExctd,SsnId,NewBrdLotQty,Rmks,Rsvd1,Rsvd2,Rsvd3,Rsvd4\n2026-12-21,2026-12-21,CM,NSE,STK,19078,IN0020200104,SGBJUN28,GB,,,,,2.5%GOLDBONDS2028SR-III,12400.00,12450.00,12360.12,12408.94,12439.00,12398.18,,12408.94,,,350,4347292.81,61,F1,1,,,,,\n2026"
+},
+"fo_2018": {
+"code": 200,
+"size": 3217295,
+"sec": 1.7,
+"head": "INSTRUMENT,SYMBOL,EXPIRY_DT,STRIKE_PR,OPTION_TYP,OPEN,HIGH,LOW,CLOSE,SETTLE_PR,CONTRACTS,VAL_INLAKH,OPEN_INT,CHG_IN_OI,TIMESTAMP,\nFUTIDX,BANKNIFTY,25-Jan-2018,0,XX,25490,25491.95,25287.55,25393.45,25393.45,65575,665560.64,1349840,38520,02-JAN-2018,\nFUTIDX,BANKNIFTY,22-Feb-2018,0,XX,25524.8,25554.55,"
+},
+"fo_2026": {
+"code": 200,
+"size": 7769453,
+"sec": 0.4,
+"head": "TradDt,BizDt,Sgmt,Src,FinInstrmTp,FinInstrmId,ISIN,TckrSymb,SctySrs,XpryDt,FininstrmActlXpryDt,StrkPric,OptnTp,FinInstrmNm,OpnPric,HghPric,LwPric,ClsPric,LastPric,PrvsClsgPric,UndrlygPric,SttlmPric,OpnIntrst,ChngInOpnIntrst,TtlTradgVol,TtlTrfVal,TtlNbOfTxsExctd,SsnId,NewBrdLotQty,Rmks,Rsvd1,Rsvd2,Rsvd3,Rsvd4\n2026-12-21,2026-12-21,FO,NSE,STO,78744,,ABCAPITAL,,2027-02-23,2027-02-23,460.00,PE,ABCAPITAL27FEB460PE,0.00,0.00,0.00,55.65,0.00,55.65,405.95,55.45,0,0,0,0.00,0,F1,1550,,,,,\n2026-12-21,2026-"
+},
+"ca_file": {
+"code": 200,
+"size": 187827,
+"sec": 0.3,
+"head": "SYMBOL,NAME OF COMPANY, SERIES, DATE OF LISTING, PAID UP VALUE, MARKET LOT, ISIN NUMBER, FACE VALUE\n20MICRONS,20 Microns Limited,EQ,06-OCT-2008,5,1,INE144J01027,5\n21STCENMGM,21st Century Management Se"
+},
+"home": {
+"code": 200,
+"size": 373390,
+"sec": 1.1,
+"head": "<!DOCTYPE html>\n<html lang=\"en\">\n  <head>\n    <meta http-equiv=\"Content-Type\" content=\"text/html; ch"
+},
+"nse_results": {
+"code": 200,
+"size": 372800,
+"sec": 0.4,
+"head": "[{\"audited\":\"Un-Audited\",\"bank\":\"N\",\"broadCastDate\":\"25-Oct-2024 22:19:15\",\"companyName\":\"Inox Green Energy Services Limited\",\"consolidated\":\"Consolidated\",\"cumulative\":\"Non-cumulative\",\"difference\":\"00:00:50\",\"exchdisstime\":\"25-Oct-2024 22:20:05\",\"filingDate\":\"25-Oct-2024 22:19\",\"financialYear\":\"01-Apr-2024 To 31-Mar-2025\",\"format\":\"New\",\"fromDate\":\"01-Jul-2024\",\"indAs\":\"Ind-AS New\",\"industry\":\"-\",\"isin\":\"INE510W01014\",\"oldNewFlag\":\"N\",\"params\":\"01-Jul-202430-Sep-2024Q2UNNCNEINOXGREEN\",\"period\":\"Quarterly\",\"reInd\":\"N\",\"relatingTo\":\"Second Quarter\",\"resultDescription\":null,\"resultDetailedDataLink\":null,\"seqNumber\":\"1182776\",\"symbol\":\"INOXGREEN\",\"toDate\":\"30-Sep-2024\",\"xbrl\":\"https://nsearchives.nseindia.in/corporate/xbrl/INDAS_113467_1289420_25102024101915.xml\"},{\"audited\":\"Un-Audited\",\"bank\":\"N\",\"broadCastDate\":\"25-Oct-2024 22:17:06\",\"companyName\":\"Inox Green Energy Services Limited\",\"c"
+},
+"nse_ann": {
+"code": 200,
+"size": 416848,
+"sec": 2.1,
+"head": "[{\"an_dt\":\"21-Oct-2024 23:59:20\",\"attFilePath\":null,\"attFileSize\":null,\"attchmntFile\":\"https://nsearchives.nseindia.in/corporate/ASL_Financial_Results_30092024__21102024235920.pdf\",\"attchmntText\":\" Aurionpro Solutions Limited has submitted to the Exchange, the financial results for the period ended September 30, 2024.\",\"bflag\":null,\"csvName\":null,\"desc\":\"Financial Result Updates\",\"difference\":\"00:00:01\",\"dt\":\"21102024235920\",\"exchdisstime\":\"21-Oct-2024 23:59:21\",\"fileSize\":\"-\",\"hasXbrl\":false,\"nasUploadFlag\":null,\"objUploadFlag\":null,\"old_new\":null,\"orgid\":null,\"seq_id\":\"165791\",\"smIndustry\":\"Computers - Software\",\"sm_isin\":\"INE132H01018\",\"sm_name\":\"Aurionpro Solutions Limited\",\"sort_date\":\"2024-10-21 23:59:20\",\"symbol\":\"AURIONPRO\",\"voiceSummary\":null,\"voiceUrl\":null},{\"an_dt\":\"21-Oct-2024 23:56:21\",\"attFilePath\":null,\"attFileSize\":null,\"attchmntFile\":\"https://nsearchives.nseindia.in/cor"
+},
+"nse_board": {
+"code": 200,
+"size": 479898,
+"sec": 0.7,
+"head": "[{\"bm_symbol\":\"20MICRONS\",\"bm_date\":\"25-Oct-2024\",\"bm_purpose\":\"20 MICRONS LIMITED has informed the Exchange about Board Meeting to be held on 25-Oct-2024 to consider and approve the Quarterly Unaudited Financial results of the Company for the period ended September 2024 and Other business.\",\"bm_desc\":\"Board Meeting Intimation\",\"sm_indusrty\":\"Metals\",\"bm_timestamp\":\"15-Oct-2024 11:04:57\",\"sm_name\":\"20 Microns Limited\",\"sm_isin\":\"INE144J01019\",\"diff\":\"00:00:02\",\"sysTime\":\"15-Oct-2024 11:04:59\",\"attFileSize\":null,\"attachment\":\"https://nsearchives.nseindia.in/corporate/xbrl/PRIOR_INTIMATION_37465"
+},
+"nse_insider": {
+"code": 200,
+"size": 415037,
+"sec": 0.7,
+"head": "{\"acqNameList\":[\"Varika Rastogi\",\"Jubilant Ingrevia Employees Welfare Trust\",\"IDBI Trusteeship Services Limited\",\"Kainaz Khurshed Daruvala\",\"Rajneesh Malhotra\",\"Sunder Subramaniam\",\"Amritansh Chamaria\",\"SWAPAN JOHRI\",\"Hitesh Ramani\",\"Lakshmee Foundation\",\"Amit Desai\",\"HCL Technologies Stock Options Trust\",\"Info Edge Employees Stock Option Plan Trust\",\"PARMOD KUMAR HUF\",\"PARMOD KUMAR\",\"-\",\"NEELESH GARG\",\"MANIK GARG\",\"Anandha Sowmya\",\"Shankar Venkatesan\",\"ABT INVESTMENTS (INDIA) PRIVATE LIMITED\",\"Rakesh Chaturvedi\",\"Sanjay Moolchandani\",\"Rajesh Viswanathan\",\"Suraj Shetty\",\"R Anil Kumar Nair\",\"Anmol Gupta\",\"Jasmine Misquitta\",\"Madhur Bhatnagar\",\"Nirav Shah\",\"Sandeep Jain\",\"Sreekanth V N\",\"Aniket Rane\",\"Nirav Buch\",\"Haryyaksha Ghosh\",\"Anil Jain\",\"Pratik Jariwala\",\"Vinit Tiwari\",\"Shrikant Patil\",\"Niranjan Das\",\"Uma R\",\"Brijesh Kumar Goswami\",\"Rajshankar Ray\",\"Nirav Dhiraj Shah\",\"Suraj Jayaram"
+},
+"nse_bulk": {
+"code": 200,
+"size": 18000,
+"sec": 0.4,
+"head": "{\"data\":[{\"BD_DT_DATE\":\"01-OCT-2024\",\"BD_DT_ORDER\":\"2024-09-30T18:30:00.000Z\",\"BD_SYMBOL\":\"AARTECH\",\"BD_SCRIP_NAME\":\"Aartech Solonics Limited\",\"BD_CLIENT_NAME\":\"NAYAN SURESH GUPTA\",\"BD_BUY_SELL\":\"SELL\",\"BD_QTY_TRD\":163621,\"BD_TP_WATP\":73.9,\"BD_REMARKS\":\"-\"},{\"BD_DT_DATE\":\"01-OCT-2024\",\"BD_DT_ORDER\":\"2024-09-30T18:30:00.000Z\",\"BD_SYMBOL\":\"AARTECH\",\"BD_SCRIP_NAME\":\"Aartech Solonics Limited\",\"BD_CLIENT_NAME\":\"NAYAN SURESH GUPTA\",\"BD_BUY_SELL\":\"BUY\",\"BD_QTY_TRD\":163621,\"BD_TP_WATP\":75.31,\"BD_REMARKS\":\"-\"},{\"BD_DT_DATE\":\"01-OCT-2024\",\"BD_DT_ORDER\":\"2024-09-30T18:30:00.000Z\",\"BD_SYMBOL\":\"AKIKO\",\"BD_"
+},
+"nse_ca": {
+"code": 200,
+"size": 3562,
+"sec": 0.4,
+"head": "[{\"bcEndDate\":\"-\",\"bcStartDate\":\"-\",\"caBroadcastDate\":null,\"comp\":\"Mittal Life Style Limited\",\"exDate\":\"03-Oct-2024\",\"faceVal\":\"1\",\"ind\":\"-\",\"isin\":\"INE997Y01019\",\"ndEndDate\":\"-\",\"ndStartDate\":\"-\",\"recDate\":\"03-Oct-2024\",\"series\":\"EQ\",\"subject\":\"Rights 1:2 @ Premium Re 1/-\",\"symbol\":\"MITTAL\"},{\"bcEndDate\":\"-\",\"bcStartDate\":\"-\",\"caBroadcastDate\":null,\"comp\":\"Accelya Solutions India Limited\",\"exDate\":\"04-Oct-2024\",\"faceVal\":\"10\",\"ind\":\"-\",\"isin\":\"INE793A01012\",\"ndEndDate\":\"-\",\"ndStartDate\":\"-\",\"re"
+},
+"bse_ann_2018": {
+"code": 200,
+"size": 64708,
+"sec": 3.7,
+"head": "{\"Table\":[{\"NEWSID\":\"a8964878-34ea-496c-be2e-c1578847d8e5\",\"SCRIP_CD\":506186,\"XML_NAME\":\"ANN_506186_A8964878-34EA-496C-BE2E-C1578847D8E5\",\"NEWSSUB\":\"Galaxy Supermarket Ltd-$ - 506186 - Outcome of Board Meeting\",\"DT_TM\":\"2018-08-02T20:20:24.49\",\"NEWS_DT\":\"2018-08-02T20:20:24.49\",\"CRITICALNEWS\":\"0\",\"ANNOUNCEMENT_TYPE\":\"A\",\"QUARTER_ID\":null,\"FILESTATUS\":\"     \",\"ATTACHMENTNAME\":\"25fe5342-2aad-4f9b-b41f-2b567f892316.pdf\",\"MORE\":\"Sub:  Outcome of Board Meeting (6.30 p.m. to 8.10 p.m.)<BR> <BR> Ref:    Scrip Code: BSE - 506186 <BR> <BR> The Board of Directors at their meeting held on August 2, 2018, transacted interalia, the followings:<BR> <BR> (a) Unaudited Financial Results for the Quarter ended June 30, 2018 of the financial year ending March 31, 2019.<BR> <BR> The unaudited financial results along with the Limited Review Report (LRR) for the quarter ended June 30, 2018 of the financial ye"
+},
+"bse_ann_2021": {
+"code": 200,
+"size": 76589,
+"sec": 2.9,
+"head": "{\"Table\":[{\"NEWSID\":\"4d0516fc-63f1-4838-85f5-8edc59eac331\",\"SCRIP_CD\":512279,\"XML_NAME\":\"ANN_512279_4D0516FC-63F1-4838-85F5-8EDC59EAC331\",\"NEWSSUB\":\"N2N Technologies Ltd - 512279 - Financial Results For FY 2020-21 With Statement Of Impact Of Audit Qualifications\",\"DT_TM\":\"2021-08-02T22:53:36.363\",\"NEWS_DT\":\"2021-08-02T22:53:36.363\",\"CRITICALNEWS\":\"0\",\"ANNOUNCEMENT_TYPE\":\"A\",\"QUARTER_ID\":null,\"FILESTATUS\":\"     \",\"ATTACHMENTNAME\":\"15b3e2e3-5674-4c72-932a-dc85597cce77.pdf\",\"MORE\":\"\",\"HEADLINE\":\"Statement of impact of audit qualifications attached herewith for the FY 2020-2021\",\"CATEGORYNAME\":\"Result\",\"OLD\":1,\"RN\":1,\"PDFFLAG\":1,\"NSURL\":\"https://www.bseindia.com/stock-share-price/n2n-technologies-ltd/nntl/512279/\",\"SLONGNAME\":\"N2N Technologies Ltd\",\"AGENDA_ID\":30,\"News_submission_dt\":\"2021-08-02T22:53:35\",\"DissemDT\":\"2021-08-02T22:53:40.057\",\"TimeDiff\":\"00:00:05\",\"Fld_Attachsize\":null,\"SUBCA"
+},
+"bse_ann_2024": {
+"code": 200,
+"size": 53072,
+"sec": 4.3,
+"head": "{\"Table\":[{\"NEWSID\":\"bb775534-b77c-4862-90ee-41aa20850991\",\"SCRIP_CD\":512437,\"XML_NAME\":\"ANN_512437_BB775534-B77C-4862-90EE-41AA20850991\",\"NEWSSUB\":\"Apollo Finvest India Ltd - 512437 - Financial Results For The Quarter Ended On June 30, 2024\",\"DT_TM\":\"2024-08-02T21:24:18.577\",\"NEWS_DT\":\"2024-08-02T21:24:18.577\",\"CRITICALNEWS\":\"0\",\"ANNOUNCEMENT_TYPE\":\"A\",\"QUARTER_ID\":null,\"FILESTATUS\":\"N    \",\"ATTACHMENTNAME\":\"45a6fb01-367f-40fc-a6ec-a9171a615d3a.pdf\",\"MORE\":\"\",\"HEADLINE\":\"The Board of Directors of the Company in it''s Board Meeting dated August 02, 2024 approved the Financial Results for the quarter ended on June 30, 2024 along with other resolutions\",\"CATEGORYNAME\":\"Result\",\"OLD\":1,\"RN\":1,\"PDFFLAG\":1,\"NSURL\":\"https://www.bseindia.com/stock-share-price/apollo-finvest-india-ltd/apollofi/512437/\",\"SLONGNAME\":\"Apollo Finvest India Ltd\",\"AGENDA_ID\":30,\"News_submission_dt\":\"2024-08-02T21:24:1"
+},
+"bse_ann_2026": {
+"code": 200,
+"size": 36119,
+"sec": 1.9,
+"head": "{\"Table\":[{\"NEWSID\":\"2eb8233e-8d3b-4d0e-b27d-665b7d119b06\",\"SCRIP_CD\":500060,\"XML_NAME\":\"ANN_500060_2EB8233E-8D3B-4D0E-B27D-665B7D119B06\",\"NEWSSUB\":\"Birla Cable Ltd - 500060 - Un-Audited Standalone And Consolidated Financial Results Of The Company For The Quarter Ended On 30Th June, 2026.\\r\\n\",\"DT_TM\":\"2026-08-02T18:14:10.617\",\"NEWS_DT\":\"2026-08-02T18:14:10.617\",\"CRITICALNEWS\":\"0\",\"ANNOUNCEMENT_TYPE\":\"A\",\"QUARTER_ID\":null,\"FILESTATUS\":\"N    \",\"ATTACHMENTNAME\":\"8edb0d8d-c507-42f8-8aad-38aaec7fc3a2.pdf\",\"MORE\":\"\",\"HEADLINE\":\"Un-audited Standalone and Consolidated Financial Results of the Company for the quarter ended on 30th June, 2026.\",\"CATEGORYNAME\":\"Result\",\"OLD\":1,\"RN\":1,\"PDFFLAG\":1,\"NSURL\":\"https://www.bseindia.com/stock-share-price/birla-cable-ltd/birlacable/500060/\",\"SLONGNAME\":\"Birla Cable Ltd\",\"AGENDA_ID\":30,\"News_submission_dt\":\"2026-08-02T18:14:10\",\"DissemDT\":\"2026-08-02T18:14:"
+},
+"bse_list": {
+"code": 200,
+"size": 1815623,
+"sec": 4.6,
+"head": "[{\"SCRIP_CD\":\"500002\",\"Scrip_Name\":\"ABB India Ltd\",\"Status\":\"Active\",\"GROUP\":\"A\",\"FACE_VALUE\":\"2.00\",\"ISIN_NUMBER\":\"INE117A01022\",\"INDUSTRY\":null,\"scrip_id\":\"ABB\",\"Segment\":\"Equity\",\"NSURL\":\"https://www.bseindia.com/stock-share-price/abb-india-ltd/abb/500002/\",\"Issuer_Name\":\"ABB India Limited\",\"Mktcap\":\"158507.46\"},{\"SCRIP_CD\":\"500003\",\"Scrip_Name\":\"Aegis Logistics Ltd\",\"Status\":\"Active\",\"GROUP\":\"A\",\"FACE_VALUE\":\"1.00\",\"ISIN_NUMBER\":\"INE208C01025\",\"INDUSTRY\":null,\"scrip_id\":\"AEGISLOG\",\"Segment\":"
+},
+"screener": {
+"code": 200,
+"size": 259368,
+"sec": 1.0,
+"head": "\n<!DOCTYPE html>\n<html lang=\"en\">\n  <head>\n    <meta charset=\"utf-8\">\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n\n    \n    <title>Cupid Ltd share price | About Cupid | Ke"
+},
+"yf_earn": {
+"err": "TypeError(\"object of type 'NoneType' has no len()\")"
+}
+}
