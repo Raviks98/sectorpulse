@@ -129,3 +129,30 @@ def test_a_grade_and_weekly_exits(box):
     put(p, "weekly_leaders.json", w)
     assert N.daily(p, at(DAY, "16:10:00"), post) == 3 and N.daily(p, at(DAY, "19:10:00"), post) == 0
     assert "Stop hit" in got[0] and "GO" in got[1] and "STAY" not in got[1] and "SOLD" in got[2] and not any("LONGAGO" in g for g in got)
+
+
+def rev(status="entered", live=(), closed=()):
+    return dict(today=dict(date=DAY, status=status, regime=dict(trend5_pct=-0.35, cut_pct=-1.469)), open=list(live), closed=list(closed), days=[dict(date=DAY)])
+
+
+def test_intraday_reversal(box):
+    p, got, post = box
+    t = dict(symbol="R", date=DAY, entry=100.0, qty=200, fall_pct=-3.5)
+    old = dict(t, symbol="YESTERDAY", date="2026-12-22", exit=1.0, net_pct=-0.5, pnl=-1.0)
+    put(p, "reversal.json", rev(live=[t, dict(t, symbol="S", last=101.0)], closed=[old]))
+    assert N.morning(p, at(DAY, "10:15:05"), post) == 2 and N.morning(p, at(DAY, "10:20:05"), post) == 0
+    assert "INTRADAY REVERSAL" in got[0] and "-3.5% since the open" in got[0] and got[0].chart == "R"
+    assert N.reminder(p, at(DAY, "15:00:20"), post) == 1 and "exits at 15:15" in got[-1] and "exit at the close" not in got[-1]
+    done = [dict(t, exit=99.0, net_pct=-0.012, pnl=-240.0), dict(t, symbol="S", exit=102.0, net_pct=0.018, pnl=360.0)]
+    put(p, "reversal_now.json", rev("closed", closed=[old] + done))
+    assert N.morning(p, at(DAY, "15:25:20"), post) == 2 and N.summary(p, at(DAY, "15:36:00"), post) == 1
+    assert "2 trades: 1 won, 1 lost" in got[-1] and "+₹120" in got[-1] and "YESTERDAY" not in "".join(got)
+    put(p, "reclaim_ledger.json", [rec("LATE", "eod", 0.5)])                                 # one more result: the summary is sent again, once
+    assert N.summary(p, at(DAY, "15:50:00"), post) == 1 and N.summary(p, at(DAY, "15:51:00"), post) == 0
+
+
+def test_intraday_reversal_says_once_that_it_stays_out(box):
+    p, got, post = box
+    put(p, "reversal.json", rev("regime_off"))
+    assert N.morning(p, at(DAY, "10:15:05"), post) == 1 and N.morning(p, at(DAY, "10:20:05"), post) == 0 and "-0.35%" in got[0]
+    assert N.morning(p, at("2026-12-24", "10:00:00"), post) == 0
