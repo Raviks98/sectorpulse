@@ -1,0 +1,109 @@
+{
+"one after another": {
+"quick": {
+"sec": 94,
+"code": 0,
+"limited": 0,
+"failed_lines": 4,
+"tail": "d:\n['LTIM.NS']: No data found, symbol may be delisted\n$SYMBOL.NS: No data found, symbol may be delisted\n\n1 Failed download:\n['SYMBOL.NS']: No data found, symbol may be delisted\nNSE industry lists, new stocks given a sector: {'ind_niftytotalmarket_list.csv': 251, 'ind_niftymicrocap250_list.csv': 0, 'ind_niftysmallcap250list.csv': 0, 'ind_niftymidcap150list.csv': 0}\nuniverse core 505 sources: ['fno', 'nifty500']\n2h symbols: 162 triggers: 0 setting up: 0\n15m symbols: 562 triggers: 0 setting up: 16\n",
+"changed": [
+"docs/data/breadth.json",
+"docs/data/charts_1d.json",
+"docs/data/charts_intraday.json",
+"docs/data/data.json",
+"docs/data/dawn.json",
+"docs/data/dip.json",
+"docs/data/intraday.json",
+"docs/data/ipo.json",
+"docs/data/ledger_intraday.json",
+"docs/data/momentum.json",
+"docs/data/overview.json",
+"docs/data/patterns.json",
+"docs/data/portfolio.json",
+"docs/data/rotation.json",
+"docs/data/rotation_broad.json",
+"docs/data/sectors.json",
+"docs/data/volume_profile.json",
+"docs/data/weekly_leaders.json"
+],
+"status": "None",
+"count": {
+"setups": {}
+}
+},
+"full": {
+"sec": 302,
+"code": 0,
+"limited": 0,
+"failed_lines": 6,
+"tail": "uction: next on True list 138 closed 0\nleader dip: closed 1 today 0\nresults riders: prices for 0\nsurge breakout today: 1 recent: 32\nipo listings: 79 analysed: 56 trigger: 0 setting up: 1\npattern ledger: 28 records\npatterns: {'BS': 108, 'FB': 49, 'QW': 44, 'HF': 9, 'VC': 6, 'MY': 3} stocks tagged: 246 meta: 48\nyahoo sector lookups: tried 0 named 0 failed 0 stopped early | yfinance 1.9.0 | curl_cffi yes\nsectors: 122 groups, 2133 stocks\ndaily charts: 368\nsymbols: 2139 groups: 108 front-runners: 91\n",
+"changed": [
+"docs/data/breadth.json",
+"docs/data/charts_1d.json",
+"docs/data/charts_intraday.json",
+"docs/data/data.json",
+"docs/data/dawn.json",
+"docs/data/dip.json",
+"docs/data/intraday.json",
+"docs/data/ipo.json",
+"docs/data/ledger_intraday.json",
+"docs/data/momentum.json",
+"docs/data/overview.json",
+"docs/data/patterns.json",
+"docs/data/portfolio.json",
+"docs/data/rotation.json",
+"docs/data/rotation_broad.json",
+"docs/data/sectors.json",
+"docs/data/volume_profile.json",
+"docs/data/weekly_leaders.json"
+],
+"symbols": 2139,
+"count": {}
+}
+},
+"side by side": {
+"quick": {
+"sec": 87,
+"code": 0,
+"limited": 1,
+"failed_lines": 3,
+"tail": "d:\n['LTIM.NS']: No data found, symbol may be delisted\n$SYMBOL.NS: No data found, symbol may be delisted\n\n1 Failed download:\n['SYMBOL.NS']: No data found, symbol may be delisted\nNSE industry lists, new stocks given a sector: {'ind_niftytotalmarket_list.csv': 251, 'ind_niftymicrocap250_list.csv': 0, 'ind_niftysmallcap250list.csv': 0, 'ind_niftymidcap150list.csv': 0}\nuniverse core 505 sources: ['fno', 'nifty500']\n2h symbols: 163 triggers: 0 setting up: 0\n15m symbols: 562 triggers: 0 setting up: 16\n",
+"changed": [
+"docs/data/charts_intraday.json",
+"docs/data/intraday.json",
+"docs/data/ledger_intraday.json",
+"docs/data/volume_profile.json"
+],
+"status": "None",
+"count": {
+"setups": {}
+}
+},
+"full": {
+"sec": 251,
+"code": 0,
+"limited": 1,
+"failed_lines": 3,
+"tail": "uction: next on True list 138 closed 0\nleader dip: closed 1 today 0\nresults riders: prices for 0\nsurge breakout today: 1 recent: 32\nipo listings: 79 analysed: 56 trigger: 0 setting up: 1\npattern ledger: 28 records\npatterns: {'BS': 108, 'FB': 49, 'QW': 44, 'HF': 9, 'VC': 6, 'MY': 3} stocks tagged: 246 meta: 48\nyahoo sector lookups: tried 0 named 0 failed 0 stopped early | yfinance 1.9.0 | curl_cffi yes\nsectors: 122 groups, 2134 stocks\ndaily charts: 368\nsymbols: 2140 groups: 108 front-runners: 91\n",
+"changed": [
+"docs/data/breadth.json",
+"docs/data/charts_1d.json",
+"docs/data/data.json",
+"docs/data/dawn.json",
+"docs/data/dip.json",
+"docs/data/ipo.json",
+"docs/data/momentum.json",
+"docs/data/overview.json",
+"docs/data/patterns.json",
+"docs/data/portfolio.json",
+"docs/data/rotation.json",
+"docs/data/rotation_broad.json",
+"docs/data/sectors.json",
+"docs/data/weekly_leaders.json"
+],
+"symbols": 2140,
+"count": {}
+}
+},
+"full scan, stocks that differ": {}
+}
