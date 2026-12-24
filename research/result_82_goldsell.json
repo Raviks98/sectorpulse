@@ -1,0 +1,1363 @@
+{
+"daily": {
+"gold": {
+"0 simply stay sold": {
+"2002-14": {
+"yr": -9.2,
+"vol": 20.2,
+"sharpe": -0.46,
+"dd": 157.3,
+"good_years": "3/13",
+"in_market": 100,
+"changes": 0.0
+},
+"2015-22": {
+"yr": -3.6,
+"vol": 16.3,
+"sharpe": -0.22,
+"dd": 55.7,
+"good_years": "2/8",
+"in_market": 100,
+"changes": 0.0
+},
+"twice_cost": {
+"2002-14": -0.46,
+"2015-22": -0.22
+}
+},
+"T1 20-day low, out at 10-day high": {
+"2002-14": {
+"yr": -1.5,
+"vol": 7.7,
+"sharpe": -0.19,
+"dd": 44.4,
+"good_years": "4/13",
+"in_market": 22,
+"changes": 9.0
+},
+"2015-22": {
+"yr": -0.8,
+"vol": 7.2,
+"sharpe": -0.11,
+"dd": 19.0,
+"good_years": "2/8",
+"in_market": 30,
+"changes": 11.0
+},
+"twice_cost": {
+"2002-14": -0.24,
+"2015-22": -0.18
+}
+},
+"T2 55-day low, out at 20-day high": {
+"2002-14": {
+"yr": -1.2,
+"vol": 6.5,
+"sharpe": -0.18,
+"dd": 23.1,
+"good_years": "2/13",
+"in_market": 15,
+"changes": 3.1
+},
+"2015-22": {
+"yr": -1.9,
+"vol": 6.1,
+"sharpe": -0.32,
+"dd": 23.7,
+"good_years": "3/8",
+"in_market": 21,
+"changes": 4.8
+},
+"twice_cost": {
+"2002-14": -0.2,
+"2015-22": -0.35
+}
+},
+"T3 below 200-day average": {
+"2002-14": {
+"yr": -2.4,
+"vol": 7.3,
+"sharpe": -0.32,
+"dd": 45.2,
+"good_years": "2/13",
+"in_market": 19,
+"changes": 5.6
+},
+"2015-22": {
+"yr": -3.5,
+"vol": 7.8,
+"sharpe": -0.45,
+"dd": 32.5,
+"good_years": "1/8",
+"in_market": 32,
+"changes": 13.7
+},
+"twice_cost": {
+"2002-14": -0.36,
+"2015-22": -0.52
+}
+},
+"T4 below 50-day, 50 below 200-day average": {
+"2002-14": {
+"yr": -0.3,
+"vol": 5.3,
+"sharpe": -0.06,
+"dd": 15.8,
+"good_years": "1/13",
+"in_market": 9,
+"changes": 5.1
+},
+"2015-22": {
+"yr": -2.0,
+"vol": 5.5,
+"sharpe": -0.36,
+"dd": 16.6,
+"good_years": "2/8",
+"in_market": 15,
+"changes": 7.1
+},
+"twice_cost": {
+"2002-14": -0.1,
+"2015-22": -0.42
+}
+},
+"T5 lower than 3 months ago": {
+"2002-14": {
+"yr": -2.2,
+"vol": 8.2,
+"sharpe": -0.27,
+"dd": 44.5,
+"good_years": "4/13",
+"in_market": 25,
+"changes": 10.0
+},
+"2015-22": {
+"yr": -4.0,
+"vol": 8.7,
+"sharpe": -0.46,
+"dd": 33.1,
+"good_years": "2/8",
+"in_market": 38,
+"changes": 15.2
+},
+"twice_cost": {
+"2002-14": -0.32,
+"2015-22": -0.53
+}
+},
+"T6 1, 3, 6, 12-month direction, sell part": {
+"2002-14": {
+"yr": -1.0,
+"vol": 4.4,
+"sharpe": -0.23,
+"dd": 17.5,
+"good_years": "2/13",
+"in_market": 10,
+"changes": 5.9
+},
+"2015-22": {
+"yr": -2.9,
+"vol": 4.5,
+"sharpe": -0.63,
+"dd": 26.5,
+"good_years": "0/8",
+"in_market": 15,
+"changes": 10.8
+},
+"twice_cost": {
+"2002-14": -0.28,
+"2015-22": -0.73
+}
+},
+"P1 jump in a downtrend: RSI(2) over 90, out under 5-day average": {
+"2002-14": {
+"yr": -1.3,
+"vol": 3.8,
+"sharpe": -0.34,
+"dd": 20.8,
+"good_years": "4/13",
+"in_market": 4,
+"changes": 4.9
+},
+"2015-22": {
+"yr": -1.9,
+"vol": 3.0,
+"sharpe": -0.63,
+"dd": 17.4,
+"good_years": "2/8",
+"in_market": 6,
+"changes": 5.5
+},
+"twice_cost": {
+"2002-14": -0.4,
+"2015-22": -0.7
+}
+},
+"P2 10-day high in a downtrend, out under 10-day average": {
+"2002-14": {
+"yr": -3.5,
+"vol": 6.6,
+"sharpe": -0.53,
+"dd": 48.5,
+"good_years": "0/13",
+"in_market": 8,
+"changes": 5.1
+},
+"2015-22": {
+"yr": -3.2,
+"vol": 4.3,
+"sharpe": -0.74,
+"dd": 27.0,
+"good_years": "0/8",
+"in_market": 11,
+"changes": 5.6
+},
+"twice_cost": {
+"2002-14": -0.56,
+"2015-22": -0.79
+}
+},
+"P3 three rising days in a downtrend, out on first down day": {
+"2002-14": {
+"yr": -0.5,
+"vol": 3.5,
+"sharpe": -0.15,
+"dd": 18.4,
+"good_years": "3/13",
+"in_market": 3,
+"changes": 6.6
+},
+"2015-22": {
+"yr": -2.3,
+"vol": 2.3,
+"sharpe": -1.02,
+"dd": 18.7,
+"good_years": "1/8",
+"in_market": 3,
+"changes": 7.2
+},
+"twice_cost": {
+"2002-14": -0.23,
+"2015-22": -1.13
+}
+},
+"X1 overheated: 15% over 200-day average, then under 20-day average, out at 200-day or 60 days": {
+"2002-14": {
+"yr": 1.1,
+"vol": 7.2,
+"sharpe": 0.15,
+"dd": 28.4,
+"good_years": "7/13",
+"in_market": 13,
+"changes": 2.0
+},
+"2015-22": {
+"yr": 0.7,
+"vol": 6.3,
+"sharpe": 0.12,
+"dd": 22.2,
+"good_years": "3/8",
+"in_market": 13,
+"changes": 1.7
+},
+"twice_cost": {
+"2002-14": 0.14,
+"2015-22": 0.11
+}
+},
+"C1 strong dollar and below 100-day average": {
+"2002-14": {
+"yr": -2.9,
+"vol": 6.5,
+"sharpe": -0.45,
+"dd": 43.4,
+"good_years": "3/13",
+"in_market": 14,
+"changes": 7.9
+},
+"2015-22": {
+"yr": -4.0,
+"vol": 7.3,
+"sharpe": -0.55,
+"dd": 36.9,
+"good_years": "2/8",
+"in_market": 27,
+"changes": 16.6
+},
+"twice_cost": {
+"2002-14": -0.5,
+"2015-22": -0.65
+}
+},
+"C2 rising US rates and below 100-day average": {
+"2002-14": {
+"yr": -0.8,
+"vol": 5.7,
+"sharpe": -0.14,
+"dd": 22.6,
+"good_years": "5/13",
+"in_market": 14,
+"changes": 8.3
+},
+"2015-22": {
+"yr": -1.9,
+"vol": 6.7,
+"sharpe": -0.28,
+"dd": 32.3,
+"good_years": "3/8",
+"in_market": 24,
+"changes": 16.7
+},
+"twice_cost": {
+"2002-14": -0.2,
+"2015-22": -0.38
+}
+},
+"F1 silver weaker than gold, and below 100-day average": {
+"2002-14": {
+"yr": -0.1,
+"vol": 7.2,
+"sharpe": -0.02,
+"dd": 31.6,
+"good_years": "4/13",
+"in_market": 17,
+"changes": 8.6
+},
+"2015-22": {
+"yr": -4.5,
+"vol": 6.8,
+"sharpe": -0.65,
+"dd": 43.7,
+"good_years": "1/8",
+"in_market": 25,
+"changes": 18.5
+},
+"twice_cost": {
+"2002-14": -0.07,
+"2015-22": -0.76
+}
+}
+},
+"silver": {
+"0 simply stay sold": {
+"2002-14": {
+"yr": -11.4,
+"vol": 34.3,
+"sharpe": -0.33,
+"dd": 235.3,
+"good_years": "5/13",
+"in_market": 100,
+"changes": 0.0
+},
+"2015-22": {
+"yr": -6.5,
+"vol": 29.4,
+"sharpe": -0.22,
+"dd": 94.9,
+"good_years": "4/8",
+"in_market": 100,
+"changes": 0.0
+},
+"twice_cost": {
+"2002-14": -0.33,
+"2015-22": -0.22
+}
+},
+"T1 20-day low, out at 10-day high": {
+"2002-14": {
+"yr": -0.4,
+"vol": 8.2,
+"sharpe": -0.04,
+"dd": 39.7,
+"good_years": "5/13",
+"in_market": 15,
+"changes": 5.8
+},
+"2015-22": {
+"yr": -1.3,
+"vol": 8.9,
+"sharpe": -0.15,
+"dd": 19.2,
+"good_years": "3/8",
+"in_market": 21,
+"changes": 7.9
+},
+"twice_cost": {
+"2002-14": -0.09,
+"2015-22": -0.21
+}
+},
+"T2 55-day low, out at 20-day high": {
+"2002-14": {
+"yr": -1.7,
+"vol": 7.7,
+"sharpe": -0.23,
+"dd": 56.3,
+"good_years": "2/13",
+"in_market": 12,
+"changes": 2.7
+},
+"2015-22": {
+"yr": -6.1,
+"vol": 7.7,
+"sharpe": -0.79,
+"dd": 50.7,
+"good_years": "0/8",
+"in_market": 16,
+"changes": 3.9
+},
+"twice_cost": {
+"2002-14": -0.25,
+"2015-22": -0.83
+}
+},
+"T3 below 200-day average": {
+"2002-14": {
+"yr": -3.3,
+"vol": 9.5,
+"sharpe": -0.35,
+"dd": 73.8,
+"good_years": "4/13",
+"in_market": 21,
+"changes": 6.4
+},
+"2015-22": {
+"yr": -1.7,
+"vol": 11.5,
+"sharpe": -0.15,
+"dd": 26.2,
+"good_years": "1/8",
+"in_market": 34,
+"changes": 10.3
+},
+"twice_cost": {
+"2002-14": -0.4,
+"2015-22": -0.21
+}
+},
+"T4 below 50-day, 50 below 200-day average": {
+"2002-14": {
+"yr": 0.8,
+"vol": 7.5,
+"sharpe": 0.11,
+"dd": 28.8,
+"good_years": "4/13",
+"in_market": 11,
+"changes": 5.0
+},
+"2015-22": {
+"yr": -5.7,
+"vol": 8.2,
+"sharpe": -0.7,
+"dd": 45.8,
+"good_years": "1/8",
+"in_market": 19,
+"changes": 11.3
+},
+"twice_cost": {
+"2002-14": 0.07,
+"2015-22": -0.79
+}
+},
+"T5 lower than 3 months ago": {
+"2002-14": {
+"yr": -4.0,
+"vol": 9.7,
+"sharpe": -0.41,
+"dd": 87.6,
+"good_years": "3/13",
+"in_market": 21,
+"changes": 7.9
+},
+"2015-22": {
+"yr": -5.1,
+"vol": 10.7,
+"sharpe": -0.47,
+"dd": 40.7,
+"good_years": "3/8",
+"in_market": 29,
+"changes": 12.5
+},
+"twice_cost": {
+"2002-14": -0.47,
+"2015-22": -0.56
+}
+},
+"T6 1, 3, 6, 12-month direction, sell part": {
+"2002-14": {
+"yr": 0.1,
+"vol": 6.8,
+"sharpe": 0.02,
+"dd": 29.5,
+"good_years": "2/13",
+"in_market": 11,
+"changes": 5.7
+},
+"2015-22": {
+"yr": -4.9,
+"vol": 8.0,
+"sharpe": -0.61,
+"dd": 39.0,
+"good_years": "1/8",
+"in_market": 19,
+"changes": 12.5
+},
+"twice_cost": {
+"2002-14": -0.04,
+"2015-22": -0.72
+}
+},
+"P1 jump in a downtrend: RSI(2) over 90, out under 5-day average": {
+"2002-14": {
+"yr": -3.3,
+"vol": 8.2,
+"sharpe": -0.4,
+"dd": 65.8,
+"good_years": "5/13",
+"in_market": 6,
+"changes": 6.4
+},
+"2015-22": {
+"yr": -1.7,
+"vol": 6.4,
+"sharpe": -0.26,
+"dd": 29.0,
+"good_years": "4/8",
+"in_market": 8,
+"changes": 10.4
+},
+"twice_cost": {
+"2002-14": -0.45,
+"2015-22": -0.37
+}
+},
+"P2 10-day high in a downtrend, out under 10-day average": {
+"2002-14": {
+"yr": -3.8,
+"vol": 10.8,
+"sharpe": -0.35,
+"dd": 68.7,
+"good_years": "4/13",
+"in_market": 11,
+"changes": 8.3
+},
+"2015-22": {
+"yr": -5.3,
+"vol": 11.4,
+"sharpe": -0.47,
+"dd": 63.3,
+"good_years": "3/8",
+"in_market": 20,
+"changes": 13.4
+},
+"twice_cost": {
+"2002-14": -0.4,
+"2015-22": -0.55
+}
+},
+"P3 three rising days in a downtrend, out on first down day": {
+"2002-14": {
+"yr": -3.3,
+"vol": 5.4,
+"sharpe": -0.6,
+"dd": 43.3,
+"good_years": "2/13",
+"in_market": 3,
+"changes": 7.5
+},
+"2015-22": {
+"yr": -1.2,
+"vol": 5.4,
+"sharpe": -0.22,
+"dd": 20.1,
+"good_years": "3/8",
+"in_market": 5,
+"changes": 13.0
+},
+"twice_cost": {
+"2002-14": -0.69,
+"2015-22": -0.39
+}
+},
+"X1 overheated: 15% over 200-day average, then under 20-day average, out at 200-day or 60 days": {
+"2002-14": {
+"yr": 0.5,
+"vol": 7.7,
+"sharpe": 0.07,
+"dd": 25.8,
+"good_years": "6/13",
+"in_market": 11,
+"changes": 1.8
+},
+"2015-22": {
+"yr": -2.0,
+"vol": 6.6,
+"sharpe": -0.3,
+"dd": 27.5,
+"good_years": "2/8",
+"in_market": 9,
+"changes": 1.2
+},
+"twice_cost": {
+"2002-14": 0.05,
+"2015-22": -0.31
+}
+},
+"C1 strong dollar and below 100-day average": {
+"2002-14": {
+"yr": -2.4,
+"vol": 7.9,
+"sharpe": -0.3,
+"dd": 54.1,
+"good_years": "3/13",
+"in_market": 11,
+"changes": 5.7
+},
+"2015-22": {
+"yr": -4.2,
+"vol": 9.3,
+"sharpe": -0.45,
+"dd": 35.8,
+"good_years": "2/8",
+"in_market": 21,
+"changes": 11.1
+},
+"twice_cost": {
+"2002-14": -0.36,
+"2015-22": -0.53
+}
+},
+"C2 rising US rates and below 100-day average": {
+"2002-14": {
+"yr": -1.4,
+"vol": 6.2,
+"sharpe": -0.22,
+"dd": 37.4,
+"good_years": "4/13",
+"in_market": 9,
+"changes": 7.6
+},
+"2015-22": {
+"yr": -4.1,
+"vol": 8.1,
+"sharpe": -0.51,
+"dd": 45.1,
+"good_years": "2/8",
+"in_market": 17,
+"changes": 11.8
+},
+"twice_cost": {
+"2002-14": -0.31,
+"2015-22": -0.62
+}
+},
+"F1 silver weaker than gold, and below 100-day average": {
+"2002-14": {
+"yr": -2.0,
+"vol": 9.5,
+"sharpe": -0.21,
+"dd": 70.6,
+"good_years": "4/13",
+"in_market": 20,
+"changes": 7.3
+},
+"2015-22": {
+"yr": -5.7,
+"vol": 10.6,
+"sharpe": -0.54,
+"dd": 48.3,
+"good_years": "1/8",
+"in_market": 28,
+"changes": 14.3
+},
+"twice_cost": {
+"2002-14": -0.27,
+"2015-22": -0.63
+}
+}
+}
+},
+"intraday": {
+"XAUUSD": {
+"N1 sell every night 23:15 to 9:00": {
+"2009-17": {
+"n": 2284,
+"win": 39.6,
+"avg": -0.078,
+"pf": 0.62,
+"t": -7.43,
+"yr": -19.8,
+"dd": 188.3,
+"pos": "0/9"
+},
+"2018-22": {
+"n": 1233,
+"win": 43.7,
+"avg": -0.067,
+"pf": 0.63,
+"t": -5.66,
+"yr": -16.5,
+"dd": 83.3,
+"pos": "0/5"
+},
+"held back": 977
+},
+"N2 sell the night when below 50-day average": {
+"2009-17": {
+"n": 1092,
+"win": 36.6,
+"avg": -0.11,
+"pf": 0.51,
+"t": -6.9,
+"yr": -13.3,
+"dd": 119.9,
+"pos": "0/9"
+},
+"2018-22": {
+"n": 592,
+"win": 44.4,
+"avg": -0.059,
+"pf": 0.64,
+"t": -3.69,
+"yr": -7.0,
+"dd": 36.0,
+"pos": "0/5"
+},
+"held back": 340
+},
+"N3 sell the night after a strong day": {
+"2009-17": {
+"n": 244,
+"win": 45.5,
+"avg": -0.065,
+"pf": 0.64,
+"t": -2.41,
+"yr": -1.8,
+"dd": 18.5,
+"pos": "5/9"
+},
+"2018-22": {
+"n": 138,
+"win": 54.3,
+"avg": -0.018,
+"pf": 0.88,
+"t": -0.53,
+"yr": -0.5,
+"dd": 6.6,
+"pos": "3/5"
+},
+"held back": 125
+},
+"N4 sell the night after a weak day": {
+"2009-17": {
+"n": 184,
+"win": 27.2,
+"avg": -0.09,
+"pf": 0.63,
+"t": -1.98,
+"yr": -1.8,
+"dd": 18.2,
+"pos": "2/9"
+},
+"2018-22": {
+"n": 106,
+"win": 32.1,
+"avg": -0.127,
+"pf": 0.48,
+"t": -2.58,
+"yr": -2.7,
+"dd": 13.8,
+"pos": "0/5"
+},
+"held back": 90
+},
+"N5 weak day and below average": {
+"2009-17": {
+"n": 114,
+"win": 29.8,
+"avg": -0.032,
+"pf": 0.85,
+"t": -0.51,
+"yr": -0.4,
+"dd": 7.8,
+"pos": "2/9"
+},
+"2018-22": {
+"n": 64,
+"win": 32.8,
+"avg": -0.153,
+"pf": 0.4,
+"t": -2.53,
+"yr": -2.0,
+"dd": 9.9,
+"pos": "0/5"
+},
+"held back": 44
+},
+"D1 sell the day when below 50-day average": {
+"2009-17": {
+"n": 1092,
+"win": 49.6,
+"avg": -0.021,
+"pf": 0.94,
+"t": -0.76,
+"yr": -2.5,
+"dd": 31.4,
+"pos": "4/9"
+},
+"2018-22": {
+"n": 592,
+"win": 44.9,
+"avg": -0.064,
+"pf": 0.79,
+"t": -2.01,
+"yr": -7.5,
+"dd": 40.1,
+"pos": "0/5"
+},
+"held back": 340
+},
+"D2 sell the day after a gap up at 9:00": {
+"2009-17": {
+"n": 540,
+"win": 42.2,
+"avg": -0.148,
+"pf": 0.6,
+"t": -4.26,
+"yr": -8.9,
+"dd": 80.2,
+"pos": "1/9"
+},
+"2018-22": {
+"n": 306,
+"win": 45.1,
+"avg": -0.063,
+"pf": 0.8,
+"t": -1.32,
+"yr": -3.9,
+"dd": 24.8,
+"pos": "1/5"
+},
+"held back": 300
+},
+"D3 sell the day after a gap down at 9:00": {
+"2009-17": {
+"n": 435,
+"win": 48.3,
+"avg": 0.035,
+"pf": 1.09,
+"t": 0.65,
+"yr": 1.7,
+"dd": 21.3,
+"pos": "6/9"
+},
+"2018-22": {
+"n": 236,
+"win": 45.8,
+"avg": 0.056,
+"pf": 1.19,
+"t": 0.99,
+"yr": 2.6,
+"dd": 10.6,
+"pos": "4/5"
+},
+"held back": 203
+},
+"D4 sell the day after a strong day": {
+"2009-17": {
+"n": 243,
+"win": 49.8,
+"avg": -0.052,
+"pf": 0.84,
+"t": -1.04,
+"yr": -1.4,
+"dd": 29.6,
+"pos": "3/9"
+},
+"2018-22": {
+"n": 139,
+"win": 46.0,
+"avg": -0.039,
+"pf": 0.87,
+"t": -0.58,
+"yr": -1.1,
+"dd": 13.6,
+"pos": "3/5"
+},
+"held back": 125
+},
+"D5 sell the day after a weak day": {
+"2009-17": {
+"n": 184,
+"win": 41.3,
+"avg": -0.126,
+"pf": 0.68,
+"t": -1.7,
+"yr": -2.6,
+"dd": 33.0,
+"pos": "3/9"
+},
+"2018-22": {
+"n": 106,
+"win": 41.5,
+"avg": -0.076,
+"pf": 0.76,
+"t": -1.0,
+"yr": -1.6,
+"dd": 12.6,
+"pos": "3/5"
+},
+"held back": 90
+},
+"H1 sell 12:00 to 17:30": {
+"2009-17": {
+"n": 2298,
+"win": 46.2,
+"avg": -0.028,
+"pf": 0.84,
+"t": -2.99,
+"yr": -7.2,
+"dd": 69.0,
+"pos": "2/9"
+},
+"2018-22": {
+"n": 1233,
+"win": 41.6,
+"avg": -0.064,
+"pf": 0.64,
+"t": -5.51,
+"yr": -15.9,
+"dd": 79.6,
+"pos": "0/5"
+},
+"held back": 978
+},
+"H2 sell 19:00 to 21:30": {
+"2009-17": {
+"n": 2297,
+"win": 43.5,
+"avg": -0.048,
+"pf": 0.77,
+"t": -4.47,
+"yr": -12.3,
+"dd": 113.7,
+"pos": "0/9"
+},
+"2018-22": {
+"n": 1233,
+"win": 40.2,
+"avg": -0.071,
+"pf": 0.66,
+"t": -5.01,
+"yr": -17.4,
+"dd": 87.5,
+"pos": "0/5"
+},
+"held back": 978
+},
+"E1 fallen by 18:30, sell to 23:15": {
+"2009-17": {
+"n": 311,
+"win": 42.8,
+"avg": 0.005,
+"pf": 1.02,
+"t": 0.1,
+"yr": 0.2,
+"dd": 16.1,
+"pos": "4/9"
+},
+"2018-22": {
+"n": 163,
+"win": 47.2,
+"avg": 0.038,
+"pf": 1.16,
+"t": 0.68,
+"yr": 1.2,
+"dd": 6.2,
+"pos": "2/5"
+},
+"held back": 125
+},
+"E2 risen by 18:30, sell to 23:15": {
+"2009-17": {
+"n": 362,
+"win": 44.5,
+"avg": -0.076,
+"pf": 0.71,
+"t": -2.34,
+"yr": -3.0,
+"dd": 33.5,
+"pos": "1/9"
+},
+"2018-22": {
+"n": 192,
+"win": 42.7,
+"avg": -0.067,
+"pf": 0.73,
+"t": -1.59,
+"yr": -2.6,
+"dd": 17.1,
+"pos": "2/5"
+},
+"held back": 195
+},
+"B1 falls under the 9:00-17:30 range in US hours": {
+"2009-17": {
+"n": 1314,
+"win": 31.9,
+"avg": -0.047,
+"pf": 0.79,
+"t": -3.15,
+"yr": -6.9,
+"dd": 63.4,
+"pos": "2/9"
+},
+"2018-22": {
+"n": 637,
+"win": 34.5,
+"avg": -0.028,
+"pf": 0.86,
+"t": -1.37,
+"yr": -3.5,
+"dd": 19.3,
+"pos": "1/5"
+},
+"held back": 515
+},
+"B2 same, below 50-day average": {
+"2009-17": {
+"n": 637,
+"win": 30.8,
+"avg": -0.057,
+"pf": 0.75,
+"t": -2.67,
+"yr": -4.0,
+"dd": 37.2,
+"pos": "0/9"
+},
+"2018-22": {
+"n": 312,
+"win": 36.2,
+"avg": -0.037,
+"pf": 0.81,
+"t": -1.36,
+"yr": -2.3,
+"dd": 12.0,
+"pos": "0/5"
+},
+"held back": 192
+},
+"B3 false rise: above the range, then back inside": {
+"2009-17": {
+"n": 994,
+"win": 29.9,
+"avg": -0.032,
+"pf": 0.8,
+"t": -2.55,
+"yr": -3.5,
+"dd": 38.7,
+"pos": "2/9"
+},
+"2018-22": {
+"n": 557,
+"win": 20.1,
+"avg": -0.081,
+"pf": 0.5,
+"t": -5.55,
+"yr": -9.0,
+"dd": 45.0,
+"pos": "0/5"
+},
+"held back": 454
+}
+},
+"XAGUSD": {
+"N1 sell every night 23:15 to 9:00": {
+"2009-17": {
+"n": 1574,
+"win": 43.8,
+"avg": -0.106,
+"pf": 0.73,
+"t": -3.78,
+"yr": -18.5,
+"dd": 177.8,
+"pos": "2/7"
+},
+"2018-22": {
+"n": 0
+},
+"held back": 0
+},
+"N2 sell the night when below 50-day average": {
+"2009-17": {
+"n": 838,
+"win": 41.6,
+"avg": -0.091,
+"pf": 0.73,
+"t": -2.91,
+"yr": -8.4,
+"dd": 79.8,
+"pos": "1/7"
+},
+"2018-22": {
+"n": 0
+},
+"held back": 0
+},
+"N3 sell the night after a strong day": {
+"2009-17": {
+"n": 151,
+"win": 55.6,
+"avg": -0.045,
+"pf": 0.88,
+"t": -0.5,
+"yr": -0.8,
+"dd": 15.8,
+"pos": "1/7"
+},
+"2018-22": {
+"n": 0
+},
+"held back": 0
+},
+"N4 sell the night after a weak day": {
+"2009-17": {
+"n": 126,
+"win": 32.5,
+"avg": -0.171,
+"pf": 0.62,
+"t": -1.97,
+"yr": -2.4,
+"dd": 27.5,
+"pos": "2/7"
+},
+"2018-22": {
+"n": 0
+},
+"held back": 0
+},
+"N5 weak day and below average": {
+"2009-17": {
+"n": 83,
+"win": 33.7,
+"avg": -0.126,
+"pf": 0.68,
+"t": -1.21,
+"yr": -1.2,
+"dd": 16.0,
+"pos": "3/7"
+},
+"2018-22": {
+"n": 0
+},
+"held back": 0
+},
+"D1 sell the day when below 50-day average": {
+"2009-17": {
+"n": 838,
+"win": 47.3,
+"avg": -0.089,
+"pf": 0.86,
+"t": -1.58,
+"yr": -8.3,
+"dd": 89.8,
+"pos": "1/7"
+},
+"2018-22": {
+"n": 0
+},
+"held back": 0
+},
+"D2 sell the day after a gap up at 9:00": {
+"2009-17": {
+"n": 328,
+"win": 39.3,
+"avg": -0.399,
+"pf": 0.51,
+"t": -4.53,
+"yr": -14.5,
+"dd": 131.2,
+"pos": "0/7"
+},
+"2018-22": {
+"n": 0
+},
+"held back": 0
+},
+"D3 sell the day after a gap down at 9:00": {
+"2009-17": {
+"n": 321,
+"win": 45.2,
+"avg": 0.014,
+"pf": 1.02,
+"t": 0.11,
+"yr": 0.5,
+"dd": 41.7,
+"pos": "4/7"
+},
+"2018-22": {
+"n": 0
+},
+"held back": 0
+},
+"D4 sell the day after a strong day": {
+"2009-17": {
+"n": 151,
+"win": 47.0,
+"avg": -0.023,
+"pf": 0.96,
+"t": -0.17,
+"yr": -0.4,
+"dd": 21.1,
+"pos": "3/7"
+},
+"2018-22": {
+"n": 0
+},
+"held back": 0
+},
+"D5 sell the day after a weak day": {
+"2009-17": {
+"n": 126,
+"win": 42.1,
+"avg": -0.348,
+"pf": 0.56,
+"t": -2.14,
+"yr": -4.9,
+"dd": 54.9,
+"pos": "1/7"
+},
+"2018-22": {
+"n": 0
+},
+"held back": 0
+},
+"H1 sell 12:00 to 17:30": {
+"2009-17": {
+"n": 1578,
+"win": 47.8,
+"avg": -0.037,
+"pf": 0.89,
+"t": -1.7,
+"yr": -6.5,
+"dd": 64.9,
+"pos": "3/7"
+},
+"2018-22": {
+"n": 0
+},
+"held back": 0
+},
+"H2 sell 19:00 to 21:30": {
+"2009-17": {
+"n": 1583,
+"win": 43.1,
+"avg": -0.108,
+"pf": 0.74,
+"t": -4.26,
+"yr": -19.0,
+"dd": 180.1,
+"pos": "0/7"
+},
+"2018-22": {
+"n": 0
+},
+"held back": 0
+},
+"E1 fallen by 18:30, sell to 23:15": {
+"2009-17": {
+"n": 224,
+"win": 43.8,
+"avg": -0.074,
+"pf": 0.88,
+"t": -0.71,
+"yr": -1.8,
+"dd": 28.0,
+"pos": "3/7"
+},
+"2018-22": {
+"n": 0
+},
+"held back": 0
+},
+"E2 risen by 18:30, sell to 23:15": {
+"2009-17": {
+"n": 190,
+"win": 45.8,
+"avg": -0.214,
+"pf": 0.6,
+"t": -2.58,
+"yr": -4.5,
+"dd": 44.2,
+"pos": "2/7"
+},
+"2018-22": {
+"n": 0
+},
+"held back": 0
+},
+"B1 falls under the 9:00-17:30 range in US hours": {
+"2009-17": {
+"n": 872,
+"win": 28.6,
+"avg": -0.211,
+"pf": 0.59,
+"t": -5.91,
+"yr": -20.4,
+"dd": 184.6,
+"pos": "1/7"
+},
+"2018-22": {
+"n": 0
+},
+"held back": 0
+},
+"B2 same, below 50-day average": {
+"2009-17": {
+"n": 475,
+"win": 27.6,
+"avg": -0.217,
+"pf": 0.55,
+"t": -5.08,
+"yr": -11.5,
+"dd": 104.4,
+"pos": "0/7"
+},
+"2018-22": {
+"n": 0
+},
+"held back": 0
+},
+"B3 false rise: above the range, then back inside": {
+"2009-17": {
+"n": 700,
+"win": 24.7,
+"avg": -0.096,
+"pf": 0.69,
+"t": -3.39,
+"yr": -7.5,
+"dd": 67.7,
+"pos": "0/7"
+},
+"2018-22": {
+"n": 0
+},
+"held back": 0
+}
+}
+},
+"data": {
+"XAUUSD": {
+"left": 120,
+"failed": 0,
+"bars": 421240,
+"last": "2026-12-23 23:45:00+00:00"
+},
+"XAGUSD": {
+"left": 3613,
+"failed": 0,
+"bars": 153577,
+"last": "2015-08-25 23:45:00+00:00"
+}
+}
+}
