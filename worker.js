@@ -80,7 +80,7 @@ async function candles(url) {
   const asked = Number(url.searchParams.get("to"));
   const older = Number.isInteger(asked) && asked > 0 && asked < now;
   const to = older ? asked : now + 60;
-  const days = Number(url.searchParams.get("d"));                                                      // &d=5: only the last days, for the minute refresh
+  const days = Number(url.searchParams.get("d"));                                                      // &d=5: only the last days, for the 5-second refresh
   const span = Number.isInteger(days) && days > 0 ? Math.min(days * DAY, SPAN[i]) : SPAN[i];
   const from = Math.max(to - span, now - REACH[i]);
   if (from >= to) return reply(200, { chart: { result: null, error: null }, end: true });
@@ -92,7 +92,7 @@ async function candles(url) {
     try {
       const r = await fetch(`https://${host}.finance.yahoo.com${query}`, {
         headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36", Accept: "application/json" },
-        cf: { cacheEverything: true, cacheTtlByStatus: { "200-299": older ? 3600 : 45, "400-599": 0 } },
+        cf: { cacheEverything: true, cacheTtlByStatus: { "200-299": older ? 3600 : days > 0 ? 4 : 45, "400-599": 0 } },
       });
       if (r.ok) return reply(200, await r.text());
       status = r.status;
