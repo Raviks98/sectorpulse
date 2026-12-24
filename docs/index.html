@@ -1522,7 +1522,9 @@ const saveMa=()=>{try{localStorage.setItem("mc-ma",JSON.stringify([...chMa]))}ca
 /* one answer of the candle route as rows with t in IST seconds; empty candles are dropped */
 const LTT={};/* time of the last trade, by stock */
 async function askBars(sym,src,to,days){const r=await fetch("/api/candles?s="+encodeURIComponent(sym)+"&i="+src+(to?"&to="+to:"")+(days?"&d="+days:""),{cache:"no-store"});if(!r.ok)throw new Error("candles "+r.status);const j=await r.json();if(!j.chart)throw new Error("candles");const x=j.chart.result&&j.chart.result[0],q=x&&x.indicators&&x.indicators.quote&&x.indicators.quote[0];if(x&&x.meta&&x.meta.regularMarketTime)LTT[sym]=x.meta.regularMarketTime;if(!x||!x.timestamp||!q)return [];
-const o=[];x.timestamp.forEach((t,i)=>{const c=q.close[i];if(c==null||!(c>0))return;const op=q.open[i]||c;o.push({t:t+19800,open:op,high:Math.max(q.high[i]||c,op,c),low:Math.min(q.low[i]||c,op,c),close:c,volume:q.volume[i]||0})});return o}
+/* the newest daily candle can come without its close for hours; the last traded price of that same day is the close then */
+const M=x.meta||{},Z=x.timestamp.length-1,dy=t=>Math.floor((t+19800)/86400),fill=src==="1d"&&M.regularMarketPrice>0&&M.regularMarketTime&&dy(M.regularMarketTime)===dy(x.timestamp[Z]);
+const o=[];x.timestamp.forEach((t,i)=>{let c=q.close[i],hi=q.high[i],lo=q.low[i];if(!(c>0)&&fill&&i===Z){c=M.regularMarketPrice;hi=Math.max(hi||0,M.regularMarketDayHigh||0);lo=Math.min(lo||Infinity,M.regularMarketDayLow||Infinity);if(lo===Infinity)lo=c}if(c==null||!(c>0))return;const op=q.open[i]||c;o.push({t:t+19800,open:op,high:Math.max(hi||c,op,c),low:Math.min(lo||c,op,c),close:c,volume:q.volume[i]||0})});return o}
 const foldBars=(rows,key)=>{const o=[];let w=null;for(const r of rows){const k=key(r.t);if(w&&w.time===k){w.high=Math.max(w.high,r.high);w.low=Math.min(w.low,r.low);w.close=r.close;w.volume+=r.volume}else{w={time:k,open:r.open,high:r.high,low:r.low,close:r.close,volume:r.volume};o.push(w)}}return o};
 const dayOf=t=>new Date(t*1000).toISOString().slice(0,10);
 /* candles count from 9:15; the last quote of the day, which comes with an odd time, falls into its own candle */
