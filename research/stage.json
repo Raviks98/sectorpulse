@@ -1,1 +1,1 @@
-{"id":"90_speed","show":"train","probe":"speed","minutes":60}
+{"id":"93_surge5","show":"final","probe":"surge5","minutes":60,"stocks":300}
