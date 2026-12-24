@@ -78,7 +78,7 @@ td.r,th.r{text-align:right}tr[data-chart]{cursor:pointer}tr[data-chart]:hover{ba
 .mbody{display:grid;grid-template-columns:minmax(0,1fr) 300px;min-height:0;overflow:auto}
 #tvc{min-height:max(460px,62vh);position:relative}.mb.fs{width:100%;height:100%;max-height:none;border-radius:0;border:0}.mb.fs .mbody{flex:1;grid-template-columns:minmax(0,1fr);overflow:hidden}.mb.fs .side{display:none}.mb.fs #tvc{min-height:0;height:100%}.md:has(.mb.fs){padding:0}
 .chb{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:8px 16px;border-bottom:1px solid var(--line);font-size:12.5px}.chb[hidden]{display:none}.chb button{border:1px solid var(--line);background:transparent;color:var(--mute);border-radius:8px;padding:4px 9px;font:inherit;font-weight:700;cursor:pointer}.chb button.on{color:var(--ink);background:var(--card2)}.chb button i{display:inline-block;width:12px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}.chb a{color:var(--ink);font-weight:700}.chb .sp{flex:1}
-.chl{position:absolute;left:10px;top:6px;z-index:3;font-size:12px;line-height:1.5;pointer-events:none;color:var(--ink);font-variant-numeric:tabular-nums;max-width:calc(100% - 90px)}.chl b{font-weight:800}.chl a{pointer-events:auto;color:inherit}.chn{position:absolute;left:10px;bottom:34px;z-index:3;font-size:11.5px;color:var(--mute);pointer-events:none}
+.chl{position:absolute;left:10px;top:6px;z-index:3;font-size:12px;line-height:1.5;pointer-events:none;color:var(--ink);font-variant-numeric:tabular-nums;max-width:calc(100% - 90px)}.chl b{font-weight:800}.chl a{pointer-events:auto;color:inherit}.chlv{white-space:nowrap;font-weight:700;color:var(--mute)}.chlv.on{color:#1a9d6c}.chlv i{display:inline-block;width:7px;height:7px;border-radius:50%;background:currentColor;margin:0 4px 1px 0}.chn{position:absolute;left:10px;bottom:34px;z-index:3;font-size:11.5px;color:var(--mute);pointer-events:none}
 @media(max-width:700px){.md{padding:0}.mb{height:100%;max-height:none;border-radius:0}.mh{padding:10px 12px}.mh .mx{order:1}.mh #mi{order:2;overflow-x:auto;width:100%;flex-wrap:nowrap}#mi button{flex:none}.chb{padding:7px 12px;flex-wrap:nowrap;overflow-x:auto}.chb>*{flex:none}.chb .sp{display:none}#tvc{min-height:58vh}}.side{border-left:1px solid var(--line);padding:14px;overflow:auto}
 .side .lv{grid-template-columns:1fr 1fr}.btn{display:block;width:100%;text-align:center;border:0;border-radius:10px;padding:9px;font:inherit;font-weight:800;cursor:pointer;margin-top:8px;text-decoration:none}
 .btn.p{background:var(--acc);color:#fff}[data-theme=dark] .btn.p{color:#1c2557}.btn.s{background:var(--card2);color:var(--ink);border:1px solid var(--line)}
@@ -1520,7 +1520,8 @@ const CMA=[["e9","EMA 9","#2f6fdb"],["e21","EMA 21","#e2a21a"],["e50","EMA 50","
 let chMa=(()=>{try{const v=JSON.parse(localStorage.getItem("mc-ma"));return new Set(Array.isArray(v)?v:["e21","e50","e200"])}catch(e){return new Set(["e21","e50","e200"])}})(),chTr=true,chFs=false,BARS={},CHS=null;
 const saveMa=()=>{try{localStorage.setItem("mc-ma",JSON.stringify([...chMa]))}catch(e){}};
 /* one answer of the candle route as rows with t in IST seconds; empty candles are dropped */
-async function askBars(sym,src,to,days){const r=await fetch("/api/candles?s="+encodeURIComponent(sym)+"&i="+src+(to?"&to="+to:"")+(days?"&d="+days:""),{cache:"no-store"});if(!r.ok)throw new Error("candles "+r.status);const j=await r.json();if(!j.chart)throw new Error("candles");const x=j.chart.result&&j.chart.result[0],q=x&&x.indicators&&x.indicators.quote&&x.indicators.quote[0];if(!x||!x.timestamp||!q)return [];
+const LTT={};/* time of the last trade, by stock */
+async function askBars(sym,src,to,days){const r=await fetch("/api/candles?s="+encodeURIComponent(sym)+"&i="+src+(to?"&to="+to:"")+(days?"&d="+days:""),{cache:"no-store"});if(!r.ok)throw new Error("candles "+r.status);const j=await r.json();if(!j.chart)throw new Error("candles");const x=j.chart.result&&j.chart.result[0],q=x&&x.indicators&&x.indicators.quote&&x.indicators.quote[0];if(x&&x.meta&&x.meta.regularMarketTime)LTT[sym]=x.meta.regularMarketTime;if(!x||!x.timestamp||!q)return [];
 const o=[];x.timestamp.forEach((t,i)=>{const c=q.close[i];if(c==null||!(c>0))return;const op=q.open[i]||c;o.push({t:t+19800,open:op,high:Math.max(q.high[i]||c,op,c),low:Math.min(q.low[i]||c,op,c),close:c,volume:q.volume[i]||0})});return o}
 const foldBars=(rows,key)=>{const o=[];let w=null;for(const r of rows){const k=key(r.t);if(w&&w.time===k){w.high=Math.max(w.high,r.high);w.low=Math.min(w.low,r.low);w.close=r.close;w.volume+=r.volume}else{w={time:k,open:r.open,high:r.high,low:r.low,close:r.close,volume:r.volume};o.push(w)}}return o};
 const dayOf=t=>new Date(t*1000).toISOString().slice(0,10);
@@ -1558,20 +1559,28 @@ for(const [id,,c] of CMA){const n=+id.slice(1);if(chMa.has(id)&&R.length>n){if(!
 cd.setMarkers(chTr?chMarks(R,k,sym):[]);
 nt.textContent=B.saved?"Live candles are not reachable, so these are the saved ones.":B.busy?"Loading older candles…":""};
 const T0=t=>intra?dmy(dayOf(t))+" "+new Date(t*1000).toISOString().slice(11,16):k==="1mo"?new Date(t+"T00:00:00Z").toLocaleString("en-IN",{month:"short",year:"numeric",timeZone:"UTC"}):(k==="1w"?"Week of ":"")+dmy(t),V=v=>v>=1e7?f(v/1e7,2)+" cr":v>=1e5?f(v/1e5,2)+" L":Math.round(v).toLocaleString("en-IN");
-const say=i=>{const r=R[i];if(!r)return;const p=i?R[i-1].close:r.open,g=(r.close/p-1)*100;lg.innerHTML=`<b>${esc(sym)}</b> · ${CTN[k]} · ${T0(r.time)}<br>O ${f(r.open,2)} &nbsp;H ${f(r.high,2)} &nbsp;L ${f(r.low,2)} &nbsp;C <b>${f(r.close,2)}</b> <b class="${g>=0?"pos":"neg"}">${sp1(g)}</b>${r.volume?` &nbsp;Vol ${V(r.volume)}`:""}`};
+const liveTag=()=>{const t=LTT[sym];if(!t||B.saved||!chOn())return "";const c=new Date((t+19800)*1000).toISOString().slice(11,19),old=Date.now()/1000-t;return bad>1?`<span class="chlv">· Reconnecting</span>`:old<90?`<span class="chlv on">· <i></i>Live ${c}</span>`:`<span class="chlv">· Last trade ${c}</span>`};let bad=0,asking=false;
+const say=i=>{const r=R[i];if(!r)return;const p=i?R[i-1].close:r.open,g=(r.close/p-1)*100;lg.innerHTML=`<b>${esc(sym)}</b> · ${CTN[k]} · ${T0(r.time)} ${liveTag()}<br>O ${f(r.open,2)} &nbsp;H ${f(r.high,2)} &nbsp;L ${f(r.low,2)} &nbsp;C <b>${f(r.close,2)}</b> <b class="${g>=0?"pos":"neg"}">${sp1(g)}</b>${r.volume?` &nbsp;Vol ${V(r.volume)}`:""}`};
 const S=CHS={sym,k,on:-1,paint,
 /* new candles in, the view stays where it was */
 put(){const n0=R.length,first=R[0].time,ts=C.timeScale(),v=ts.getVisibleLogicalRange();R=rows();const add=Math.max(0,R.findIndex(r=>r.time>=first));paint();if(v)ts.setVisibleLogicalRange({from:v.from+add+(add?0:v.to>=n0-1?R.length-n0:0),to:v.to+add+(add?0:v.to>=n0-1?R.length-n0:0)});say(S.on<0?R.length-1:Math.min(S.on+add,R.length-1))},
 async older(){if(B.saved||B.done||B.busy)return;B.busy=true;nt.textContent="Loading older candles…";try{const o=await askBars(sym,CTF[k][1],B.rows[0].t-19800-60),n=B.rows.length;B.rows=joinBars(B.rows,o.filter(r=>r.t<B.rows[0].t));if(B.rows.length===n)B.done=true}catch(e){B.done=true}B.busy=false;if(CHS===S)S.put()},
-async fresh(){if(B.saved||B.busy)return;try{const o=await askBars(sym,CTF[k][1],0,intra?1:5);if(!o.length)return;B.rows=joinBars(B.rows,o);B.at=Date.now();if(CHS===S)S.put()}catch(e){}}};
+/* the newest candle moves in place; the whole chart is drawn again only when more than that changed */
+async fresh(){if(B.saved||B.busy||asking)return;asking=true;try{const o=await askBars(sym,CTF[k][1],0,intra?1:5);bad=0;if(o.length&&!B.busy){B.rows=joinBars(B.rows,o);B.at=Date.now();if(CHS===S)S.tick()}}catch(e){bad++;if(CHS===S)say(S.on<0?R.length-1:S.on)}asking=false},
+tick(){const N=rows(),n=R.length,same=(a,b)=>a.time===b.time&&a.open===b.open&&a.high===b.high&&a.low===b.low&&a.close===b.close&&a.volume===b.volume,from=n-1;
+if(N.length<n||N.length>n+1||n<3||N[0].time!==R[0].time||!same(N[n-2],R[n-2]))return S.put();
+R=N;for(let i=from;i<N.length;i++){const r=N[i];cd.update({...r});vs.update({time:r.time,value:r.volume,color:r.close>=r.open?G:E});ix.set(r.time,i)}
+for(const id in ma){const m=+id.slice(1),l=id[0]==="s"?smaLine(R,m):emaLine(R,m);l.slice(from-N.length).forEach(p=>ma[id].update(p))}
+say(S.on<0?R.length-1:S.on)}};
 paint();el.appendChild(lg);el.appendChild(nt);say(R.length-1);
 const L=(p,t,c,st)=>{p=Number(p);if(p>0&&isFinite(p))cd.createPriceLine({price:p,color:c,lineWidth:1,lineStyle:st,axisLabelVisible:true,title:t})};
 if(cur.tr&&Number(cur.tr)!==Number(cur.e))L(cur.tr,"Trigger","#2f6fdb",2);L(cur.e,"Entry","#2f6fdb",0);L(cur.st,"Stop","#e0475b",0);L(cur.t2,"2R","#1a9d6c",2);L(cur.t3,"3R","#1a9d6c",3);
 const n=R.length;C.timeScale().setVisibleLogicalRange({from:Math.max(-1,n-(innerWidth<700?55:130)),to:n+5});
 C.subscribeCrosshairMove(p=>{const i=p&&p.time!=null?ix.get(p.time):undefined;S.on=i==null?-1:i;say(S.on<0?R.length-1:S.on)});
 let hold=null;C.timeScale().subscribeVisibleLogicalRangeChange(v=>{if(v&&v.from<15&&!hold&&!B.done)hold=setTimeout(()=>{hold=null;if(CHS===S){const w=C.timeScale().getVisibleLogicalRange();if(w&&w.from<15)S.older()}},180)})}
-/* in market hours the open chart takes the newest candles once a minute */
-setInterval(()=>{if(!CHS||document.hidden)return;const d=new Date(Date.now()+19800000),m=d.getUTCHours()*60+d.getUTCMinutes(),w=d.getUTCDay();if(w>0&&w<6&&m>=555&&m<=935)CHS.fresh()},60000);
+/* in market hours the open chart takes the newest price every 5 seconds, and at once when the tab is looked at again */
+const chOn=()=>{const d=new Date(Date.now()+19800000),m=d.getUTCHours()*60+d.getUTCMinutes(),w=d.getUTCDay();return w>0&&w<6&&m>=555&&m<=935},chTick=()=>{if(CHS&&!document.hidden&&chOn())CHS.fresh()};
+setInterval(chTick,5000);document.addEventListener("visibilitychange",chTick);
 async function drawChart(){if(!cur)return;if(!cur.tc){if(!CTF[cur.tf]){cur.tf="1d"}return liveChart()}chBar();const el=$("#tvc"),k=cur.tf,sym=cur.sym,seq=++chSeq;killChart();
 el.innerHTML='<div class="mute" style="padding:24px">Loading chart…</div>';
 let rows=null;try{await loadLib();rows=cur.tc.rows}catch(e){}
