@@ -133,7 +133,7 @@ async function head(env) {
 }
 
 // Index prices for the Overview, straight from Yahoo and kept for 15 seconds. The names match docs/data/overview.json.
-const LIVE = { "Nifty 50": "^NSEI", "Bank Nifty": "^NSEBANK", "Nifty IT": "^CNXIT", "Midcap 100": "^NSEMDCP50", "Smallcap 250": "NIFTYSMLCAP250.NS", "Nifty 500": "^CRSLDX", Sensex: "^BSESN" };
+const LIVE = { "Nifty 50": "^NSEI", "Bank Nifty": "^NSEBANK", "Nifty IT": "^CNXIT", "Midcap 50": "^NSEMDCP50", "Smallcap 250": "NIFTYSMLCAP250.NS", "Nifty 500": "^CRSLDX", Sensex: "^BSESN" };
 async function live() {
   const out = {};
   await Promise.all(Object.entries(LIVE).map(async ([name, sym]) => {
