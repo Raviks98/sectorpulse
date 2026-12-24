@@ -1,0 +1,808 @@
+{
+"data": {
+"gold": [
+6605,
+"2000-08-30",
+"2026-12-23",
+3618.6
+],
+"silver": [
+6606,
+"2000-08-30",
+"2026-12-23",
+41.46
+],
+"inr": [
+5981,
+"2003-12-01",
+"2026-12-23",
+92.75
+],
+"dxy": [
+6665,
+"2000-08-01",
+"2026-12-23",
+106.37
+],
+"tnx": [
+6633,
+"2000-08-01",
+"2026-12-23",
+5.03
+]
+},
+"rules": {
+"gold": {
+"0 simply hold": {
+"2002-14": {
+"yr": 9.2,
+"vol": 20.2,
+"sharpe": 0.46,
+"dd": 43.2,
+"good_years": "10/13",
+"in_market": 100,
+"changes": 0.0
+},
+"2015-22": {
+"yr": 3.6,
+"vol": 16.3,
+"sharpe": 0.22,
+"dd": 26.5,
+"good_years": "6/8",
+"in_market": 100,
+"changes": 0.0
+},
+"twice_cost": {
+"2002-14": 0.46,
+"2015-22": 0.22
+}
+},
+"0 hold, smaller size when wild": {
+"2002-14": {
+"yr": 7.5,
+"vol": 15.1,
+"sharpe": 0.5,
+"dd": 44.4,
+"good_years": "10/13",
+"in_market": 82,
+"changes": 2.2
+},
+"2015-22": {
+"yr": 2.9,
+"vol": 14.2,
+"sharpe": 0.2,
+"dd": 23.2,
+"good_years": "6/8",
+"in_market": 92,
+"changes": 1.8
+},
+"twice_cost": {
+"2002-14": 0.49,
+"2015-22": 0.2
+}
+},
+"A1 dip in uptrend: RSI(2) under 10, out above 5-day average": {
+"2002-14": {
+"yr": -0.5,
+"vol": 7.4,
+"sharpe": -0.07,
+"dd": 27.2,
+"good_years": "7/13",
+"in_market": 12,
+"changes": 15.4
+},
+"2015-22": {
+"yr": 0.2,
+"vol": 5.8,
+"sharpe": 0.03,
+"dd": 9.8,
+"good_years": "2/8",
+"in_market": 9,
+"changes": 11.2
+},
+"twice_cost": {
+"2002-14": -0.15,
+"2015-22": -0.05
+}
+},
+"A2 dip in uptrend: RSI(2) under 25, out above 5-day average": {
+"2002-14": {
+"yr": -1.1,
+"vol": 10.3,
+"sharpe": -0.1,
+"dd": 43.7,
+"good_years": "5/13",
+"in_market": 24,
+"changes": 36.3
+},
+"2015-22": {
+"yr": -2.1,
+"vol": 8.4,
+"sharpe": -0.26,
+"dd": 25.5,
+"good_years": "2/8",
+"in_market": 21,
+"changes": 29.8
+},
+"twice_cost": {
+"2002-14": -0.25,
+"2015-22": -0.4
+}
+},
+"A3 lowest close of 10 days in uptrend, out at a 10-day average": {
+"2002-14": {
+"yr": 0.4,
+"vol": 9.2,
+"sharpe": 0.04,
+"dd": 32.1,
+"good_years": "7/13",
+"in_market": 21,
+"changes": 17.4
+},
+"2015-22": {
+"yr": 3.2,
+"vol": 7.1,
+"sharpe": 0.46,
+"dd": 9.1,
+"good_years": "4/8",
+"in_market": 17,
+"changes": 14.8
+},
+"twice_cost": {
+"2002-14": -0.03,
+"2015-22": 0.38
+}
+},
+"B1 blend of 1, 3, 6, 12-month direction, both sides, sized": {
+"2002-14": {
+"yr": 2.9,
+"vol": 11.8,
+"sharpe": 0.25,
+"dd": 34.8,
+"good_years": "9/13",
+"in_market": 55,
+"changes": 21.0
+},
+"2015-22": {
+"yr": -3.9,
+"vol": 10.5,
+"sharpe": -0.37,
+"dd": 42.5,
+"good_years": "2/8",
+"in_market": 53,
+"changes": 29.9
+},
+"twice_cost": {
+"2002-14": 0.18,
+"2015-22": -0.48
+}
+},
+"B2 same, buy side only": {
+"2002-14": {
+"yr": 3.9,
+"vol": 10.9,
+"sharpe": 0.36,
+"dd": 25.7,
+"good_years": "8/13",
+"in_market": 45,
+"changes": 15.1
+},
+"2015-22": {
+"yr": -1.0,
+"vol": 9.5,
+"sharpe": -0.11,
+"dd": 29.8,
+"good_years": "3/8",
+"in_market": 38,
+"changes": 19.1
+},
+"twice_cost": {
+"2002-14": 0.3,
+"2015-22": -0.19
+}
+},
+"B3 above 200-day average, buy side, sized": {
+"2002-14": {
+"yr": 5.2,
+"vol": 13.2,
+"sharpe": 0.39,
+"dd": 28.0,
+"good_years": "9/13",
+"in_market": 63,
+"changes": 6.9
+},
+"2015-22": {
+"yr": -0.5,
+"vol": 11.9,
+"sharpe": -0.05,
+"dd": 30.8,
+"good_years": "4/8",
+"in_market": 59,
+"changes": 14.5
+},
+"twice_cost": {
+"2002-14": 0.37,
+"2015-22": -0.09
+}
+},
+"B4 100-day high to 50-day low, buy side, sized": {
+"2002-14": {
+"yr": 4.3,
+"vol": 11.3,
+"sharpe": 0.38,
+"dd": 24.3,
+"good_years": "9/13",
+"in_market": 42,
+"changes": 3.1
+},
+"2015-22": {
+"yr": -0.6,
+"vol": 10.2,
+"sharpe": -0.06,
+"dd": 22.2,
+"good_years": "4/8",
+"in_market": 41,
+"changes": 3.6
+},
+"twice_cost": {
+"2002-14": 0.37,
+"2015-22": -0.07
+}
+},
+"C1 weak dollar and metal above 100-day average": {
+"2002-14": {
+"yr": 2.3,
+"vol": 10.4,
+"sharpe": 0.22,
+"dd": 23.3,
+"good_years": "7/13",
+"in_market": 39,
+"changes": 13.9
+},
+"2015-22": {
+"yr": -1.8,
+"vol": 7.8,
+"sharpe": -0.23,
+"dd": 23.9,
+"good_years": "3/8",
+"in_market": 27,
+"changes": 15.5
+},
+"twice_cost": {
+"2002-14": 0.17,
+"2015-22": -0.31
+}
+},
+"C2 falling US rates and metal above 100-day average": {
+"2002-14": {
+"yr": 1.2,
+"vol": 9.8,
+"sharpe": 0.13,
+"dd": 26.8,
+"good_years": "6/13",
+"in_market": 33,
+"changes": 15.3
+},
+"2015-22": {
+"yr": 0.1,
+"vol": 8.9,
+"sharpe": 0.01,
+"dd": 20.4,
+"good_years": "4/8",
+"in_market": 30,
+"changes": 15.4
+},
+"twice_cost": {
+"2002-14": 0.06,
+"2015-22": -0.06
+}
+},
+"C3 weak dollar, falling rates, uptrend: one third each": {
+"2002-14": {
+"yr": 3.4,
+"vol": 10.5,
+"sharpe": 0.32,
+"dd": 28.2,
+"good_years": "9/13",
+"in_market": 51,
+"changes": 11.7
+},
+"2015-22": {
+"yr": 0.2,
+"vol": 8.7,
+"sharpe": 0.03,
+"dd": 21.6,
+"good_years": "5/8",
+"in_market": 45,
+"changes": 14.5
+},
+"twice_cost": {
+"2002-14": 0.28,
+"2015-22": -0.04
+}
+},
+"C4 C3 with selling when at most one is good": {
+"2002-14": {
+"yr": -0.8,
+"vol": 9.9,
+"sharpe": -0.08,
+"dd": 36.8,
+"good_years": "6/13",
+"in_market": 48,
+"changes": 22.1
+},
+"2015-22": {
+"yr": -2.5,
+"vol": 9.2,
+"sharpe": -0.27,
+"dd": 31.8,
+"good_years": "4/8",
+"in_market": 52,
+"changes": 28.2
+},
+"twice_cost": {
+"2002-14": -0.17,
+"2015-22": -0.39
+}
+},
+"E1 hold only Thursday close to Friday close": {
+"2002-14": {
+"yr": -0.6,
+"vol": 9.1,
+"sharpe": -0.07,
+"dd": 39.5,
+"good_years": "5/13",
+"in_market": 21,
+"changes": 103.1
+},
+"2015-22": {
+"yr": -2.0,
+"vol": 7.1,
+"sharpe": -0.29,
+"dd": 31.8,
+"good_years": "3/8",
+"in_market": 21,
+"changes": 103.4
+},
+"twice_cost": {
+"2002-14": -0.52,
+"2015-22": -0.87
+}
+},
+"F1 ratio falling (silver leading) and gold above 100-day average": {
+"2002-14": {
+"yr": 1.4,
+"vol": 9.4,
+"sharpe": 0.15,
+"dd": 26.2,
+"good_years": "7/13",
+"in_market": 31,
+"changes": 15.1
+},
+"2015-22": {
+"yr": -3.5,
+"vol": 8.0,
+"sharpe": -0.44,
+"dd": 38.2,
+"good_years": "2/8",
+"in_market": 27,
+"changes": 16.6
+},
+"twice_cost": {
+"2002-14": 0.09,
+"2015-22": -0.52
+}
+},
+"G1 quiet market then a 20-day high, out at 10-day low": {
+"2002-14": {
+"yr": 1.8,
+"vol": 8.1,
+"sharpe": 0.22,
+"dd": 22.8,
+"good_years": "7/13",
+"in_market": 25,
+"changes": 8.3
+},
+"2015-22": {
+"yr": -0.5,
+"vol": 8.4,
+"sharpe": -0.06,
+"dd": 21.9,
+"good_years": "4/8",
+"in_market": 25,
+"changes": 9.3
+},
+"twice_cost": {
+"2002-14": 0.18,
+"2015-22": -0.11
+}
+}
+},
+"silver": {
+"0 simply hold": {
+"2002-14": {
+"yr": 11.4,
+"vol": 34.3,
+"sharpe": 0.33,
+"dd": 81.0,
+"good_years": "8/13",
+"in_market": 100,
+"changes": 0.0
+},
+"2015-22": {
+"yr": 6.5,
+"vol": 29.4,
+"sharpe": 0.22,
+"dd": 59.7,
+"good_years": "4/8",
+"in_market": 100,
+"changes": 0.0
+},
+"twice_cost": {
+"2002-14": 0.33,
+"2015-22": 0.22
+}
+},
+"0 hold, smaller size when wild": {
+"2002-14": {
+"yr": 5.7,
+"vol": 16.3,
+"sharpe": 0.35,
+"dd": 53.7,
+"good_years": "9/13",
+"in_market": 54,
+"changes": 2.6
+},
+"2015-22": {
+"yr": 1.2,
+"vol": 15.9,
+"sharpe": 0.08,
+"dd": 38.9,
+"good_years": "4/8",
+"in_market": 61,
+"changes": 3.0
+},
+"twice_cost": {
+"2002-14": 0.34,
+"2015-22": 0.06
+}
+},
+"A1 dip in uptrend: RSI(2) under 10, out above 5-day average": {
+"2002-14": {
+"yr": -1.3,
+"vol": 11.6,
+"sharpe": -0.11,
+"dd": 36.9,
+"good_years": "5/13",
+"in_market": 10,
+"changes": 12.8
+},
+"2015-22": {
+"yr": -1.6,
+"vol": 7.0,
+"sharpe": -0.23,
+"dd": 18.8,
+"good_years": "2/8",
+"in_market": 7,
+"changes": 8.2
+},
+"twice_cost": {
+"2002-14": -0.19,
+"2015-22": -0.31
+}
+},
+"A2 dip in uptrend: RSI(2) under 25, out above 5-day average": {
+"2002-14": {
+"yr": 0.3,
+"vol": 16.1,
+"sharpe": 0.02,
+"dd": 70.1,
+"good_years": "3/13",
+"in_market": 20,
+"changes": 25.7
+},
+"2015-22": {
+"yr": -5.7,
+"vol": 13.7,
+"sharpe": -0.41,
+"dd": 55.5,
+"good_years": "0/8",
+"in_market": 15,
+"changes": 19.8
+},
+"twice_cost": {
+"2002-14": -0.1,
+"2015-22": -0.51
+}
+},
+"A3 lowest close of 10 days in uptrend, out at a 10-day average": {
+"2002-14": {
+"yr": 1.8,
+"vol": 14.6,
+"sharpe": 0.12,
+"dd": 26.1,
+"good_years": "7/13",
+"in_market": 17,
+"changes": 12.5
+},
+"2015-22": {
+"yr": 0.6,
+"vol": 8.9,
+"sharpe": 0.07,
+"dd": 20.6,
+"good_years": "5/8",
+"in_market": 14,
+"changes": 10.2
+},
+"twice_cost": {
+"2002-14": 0.06,
+"2015-22": -0.01
+}
+},
+"B1 blend of 1, 3, 6, 12-month direction, both sides, sized": {
+"2002-14": {
+"yr": 0.8,
+"vol": 12.8,
+"sharpe": 0.06,
+"dd": 46.4,
+"good_years": "6/13",
+"in_market": 35,
+"changes": 15.8
+},
+"2015-22": {
+"yr": -5.5,
+"vol": 11.8,
+"sharpe": -0.46,
+"dd": 50.0,
+"good_years": "2/8",
+"in_market": 37,
+"changes": 23.6
+},
+"twice_cost": {
+"2002-14": -0.02,
+"2015-22": -0.61
+}
+},
+"B2 same, buy side only": {
+"2002-14": {
+"yr": 0.7,
+"vol": 10.8,
+"sharpe": 0.06,
+"dd": 36.4,
+"good_years": "6/13",
+"in_market": 24,
+"changes": 10.0
+},
+"2015-22": {
+"yr": -0.6,
+"vol": 8.6,
+"sharpe": -0.07,
+"dd": 29.3,
+"good_years": "4/8",
+"in_market": 18,
+"changes": 11.1
+},
+"twice_cost": {
+"2002-14": -0.0,
+"2015-22": -0.16
+}
+},
+"B3 above 200-day average, buy side, sized": {
+"2002-14": {
+"yr": 2.5,
+"vol": 13.3,
+"sharpe": 0.19,
+"dd": 39.1,
+"good_years": "6/13",
+"in_market": 34,
+"changes": 7.2
+},
+"2015-22": {
+"yr": -0.2,
+"vol": 11.0,
+"sharpe": -0.02,
+"dd": 37.1,
+"good_years": "4/8",
+"in_market": 27,
+"changes": 10.1
+},
+"twice_cost": {
+"2002-14": 0.15,
+"2015-22": -0.09
+}
+},
+"B4 100-day high to 50-day low, buy side, sized": {
+"2002-14": {
+"yr": 3.5,
+"vol": 11.2,
+"sharpe": 0.31,
+"dd": 25.5,
+"good_years": "6/13",
+"in_market": 22,
+"changes": 2.3
+},
+"2015-22": {
+"yr": -0.1,
+"vol": 8.8,
+"sharpe": -0.01,
+"dd": 28.1,
+"good_years": "3/8",
+"in_market": 17,
+"changes": 2.2
+},
+"twice_cost": {
+"2002-14": 0.3,
+"2015-22": -0.03
+}
+},
+"C1 weak dollar and metal above 100-day average": {
+"2002-14": {
+"yr": 2.7,
+"vol": 11.2,
+"sharpe": 0.24,
+"dd": 27.4,
+"good_years": "9/13",
+"in_market": 23,
+"changes": 9.1
+},
+"2015-22": {
+"yr": -1.9,
+"vol": 8.0,
+"sharpe": -0.24,
+"dd": 40.4,
+"good_years": "3/8",
+"in_market": 15,
+"changes": 10.7
+},
+"twice_cost": {
+"2002-14": 0.18,
+"2015-22": -0.33
+}
+},
+"C2 falling US rates and metal above 100-day average": {
+"2002-14": {
+"yr": -0.3,
+"vol": 9.5,
+"sharpe": -0.03,
+"dd": 32.8,
+"good_years": "5/13",
+"in_market": 17,
+"changes": 8.9
+},
+"2015-22": {
+"yr": 0.5,
+"vol": 8.6,
+"sharpe": 0.06,
+"dd": 24.6,
+"good_years": "4/8",
+"in_market": 16,
+"changes": 9.0
+},
+"twice_cost": {
+"2002-14": -0.1,
+"2015-22": -0.01
+}
+},
+"C3 weak dollar, falling rates, uptrend: one third each": {
+"2002-14": {
+"yr": 2.8,
+"vol": 11.0,
+"sharpe": 0.25,
+"dd": 35.5,
+"good_years": "7/13",
+"in_market": 32,
+"changes": 8.4
+},
+"2015-22": {
+"yr": -1.2,
+"vol": 9.1,
+"sharpe": -0.13,
+"dd": 37.4,
+"good_years": "4/8",
+"in_market": 28,
+"changes": 10.1
+},
+"twice_cost": {
+"2002-14": 0.2,
+"2015-22": -0.2
+}
+},
+"C4 C3 with selling when at most one is good": {
+"2002-14": {
+"yr": -0.2,
+"vol": 10.6,
+"sharpe": -0.02,
+"dd": 41.3,
+"good_years": "4/13",
+"in_market": 30,
+"changes": 15.4
+},
+"2015-22": {
+"yr": -3.7,
+"vol": 10.1,
+"sharpe": -0.37,
+"dd": 42.1,
+"good_years": "3/8",
+"in_market": 34,
+"changes": 19.3
+},
+"twice_cost": {
+"2002-14": -0.12,
+"2015-22": -0.5
+}
+},
+"E1 hold only Thursday close to Friday close": {
+"2002-14": {
+"yr": -2.3,
+"vol": 15.4,
+"sharpe": -0.15,
+"dd": 67.9,
+"good_years": "5/13",
+"in_market": 21,
+"changes": 103.1
+},
+"2015-22": {
+"yr": -8.8,
+"vol": 13.1,
+"sharpe": -0.68,
+"dd": 90.0,
+"good_years": "1/8",
+"in_market": 21,
+"changes": 103.4
+},
+"twice_cost": {
+"2002-14": -0.62,
+"2015-22": -1.23
+}
+},
+"F1 ratio falling (silver leading) and gold above 100-day average": {
+"2002-14": {
+"yr": 2.4,
+"vol": 10.7,
+"sharpe": 0.22,
+"dd": 25.3,
+"good_years": "8/13",
+"in_market": 20,
+"changes": 10.4
+},
+"2015-22": {
+"yr": -2.7,
+"vol": 8.8,
+"sharpe": -0.31,
+"dd": 34.2,
+"good_years": "3/8",
+"in_market": 17,
+"changes": 11.2
+},
+"twice_cost": {
+"2002-14": 0.16,
+"2015-22": -0.4
+}
+},
+"G1 quiet market then a 20-day high, out at 10-day low": {
+"2002-14": {
+"yr": 1.1,
+"vol": 9.4,
+"sharpe": 0.11,
+"dd": 32.3,
+"good_years": "6/13",
+"in_market": 18,
+"changes": 6.0
+},
+"2015-22": {
+"yr": -6.0,
+"vol": 8.1,
+"sharpe": -0.73,
+"dd": 55.1,
+"good_years": "1/8",
+"in_market": 14,
+"changes": 6.9
+},
+"twice_cost": {
+"2002-14": 0.07,
+"2015-22": -0.79
+}
+}
+}
+}
+}
