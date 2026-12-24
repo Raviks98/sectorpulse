@@ -30,7 +30,7 @@ def trades(M, kind, dist, flt, ex, step=1):
         d = M.ix[i]; B = M.book.get((d, "P")) or {}; E = [e for e in sorted(B) if 5 <= (e - d).days <= 35]
         if not E or not np.isfinite(M.atr[i]) or not np.isfinite(a50[i]): i += 1; continue
         e = E[0]; j = int(np.searchsorted(M.ix, e, side="right")) - 1
-        if j <= i: i += 1; continue
+        if j <= i or e > M.ix[-1]: i += 1; continue
         s0 = M.last30[i]; em = M.atr[i] * (j - i) ** .5 * .8 * dist; up = s0 > a20[i] and a20[i] > a50[i]; dn = s0 < a20[i] and a20[i] < a50[i]; P, C = s0 - em, s0 + em; k = kind
         if flt == "trend": k = "put" if kind == "with trend" and up else "call" if kind == "with trend" and dn else None if kind == "with trend" else kind
         if flt == "trend" and ((k == "put" and not up) or (k == "call" and not dn) or (k == "both" and (up or dn))): k = None
@@ -64,7 +64,7 @@ def st(t):
 
 
 def run(D):
-    Ms = {s: Book(s, pd.Timestamp("2017-12-01"), pd.Timestamp("2026-12-24")) for s in W}; R = {}
+    Ms = {s: Book(s, pd.Timestamp("2018-01-01"), pd.Timestamp("2026-12-24")) for s in W}; R = {}
     for kind in ("put", "call", "both", "with trend"):
         for dist in (.6, 1., 1.4):
             for flt in ("none", "trend", "levels", "calm", "wild"):
