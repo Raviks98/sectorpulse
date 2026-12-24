@@ -105,6 +105,53 @@ async function candles(url) {
   return reply(status === 404 ? 404 : 502, { error: status === 404 ? "not found" : "source not reachable", status });
 }
 
+// What is the newest data? /api/head gives the last commit and the fingerprint of every data file, so the page can check every few seconds
+// and read only the files that changed, from an address that is never minutes behind. Kept for 10 seconds so many checks cost one read.
+let headAt = 0, headBody = null;
+async function head(env) {
+  if (headBody && Date.now() - headAt < 10000) return reply(200, headBody);
+  const h = { "User-Agent": "sectorpulse-site", "X-GitHub-Api-Version": "2022-11-28" };
+  if (env.GH_DISPATCH_TOKEN) h.Authorization = `Bearer ${env.GH_DISPATCH_TOKEN}`;
+  try {
+    const c = await fetch(`https://api.github.com/repos/${REPO}/commits/main`, { headers: { ...h, Accept: "application/vnd.github.sha" }, cache: "no-store" });
+    if (!c.ok) throw new Error("commit " + c.status);
+    const sha = (await c.text()).trim();
+    if (!/^[0-9a-f]{40}$/.test(sha)) throw new Error("commit answer");
+    if (!headBody || JSON.parse(headBody).sha !== sha) {
+      const l = await fetch(`https://api.github.com/repos/${REPO}/contents/docs/data?ref=${sha}`, { headers: { ...h, Accept: "application/vnd.github+json" }, cache: "no-store" });
+      if (!l.ok) throw new Error("list " + l.status);
+      const files = {};
+      for (const f of await l.json()) if (f.type === "file" && f.name.endsWith(".json")) files[f.name] = f.sha.slice(0, 12);
+      headBody = JSON.stringify({ sha, files });
+    }
+    headAt = Date.now();
+    return reply(200, headBody);
+  } catch (e) {
+    console.log("head", String(e));
+    return reply(502, { error: "not reachable" });
+  }
+}
+
+// Index prices for the Overview, straight from Yahoo and kept for 15 seconds. The names match docs/data/overview.json.
+const LIVE = { "Nifty 50": "^NSEI", "Bank Nifty": "^NSEBANK", "Nifty IT": "^CNXIT", "Midcap 100": "^NSEMDCP50", "Smallcap 250": "NIFTYSMLCAP250.NS", "Nifty 500": "^CRSLDX", Sensex: "^BSESN" };
+async function live() {
+  const out = {};
+  await Promise.all(Object.entries(LIVE).map(async ([name, sym]) => {
+    try {
+      const r = await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?interval=1d&range=1d`, {
+        headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36", Accept: "application/json" },
+        cf: { cacheEverything: true, cacheTtlByStatus: { "200-299": 15, "400-599": 0 } },
+      });
+      if (!r.ok) return;
+      const m = (await r.json()).chart.result[0].meta;
+      if (m.regularMarketPrice > 0 && m.chartPreviousClose > 0) out[name] = [m.regularMarketPrice, m.chartPreviousClose, m.regularMarketTime];
+    } catch (e) {
+      console.log("live", name, String(e));
+    }
+  }));
+  return reply(200, out);
+}
+
 export default {
   async scheduled(event, env, ctx) {
     if (!env.GH_DISPATCH_TOKEN) {
@@ -133,6 +180,8 @@ export default {
     if (!(userOk && passOk)) return askForLogin();
     const url = new URL(request.url);
     if (url.pathname === "/api/candles") return candles(url);
+    if (url.pathname === "/api/head") return head(env);
+    if (url.pathname === "/api/live") return live();
     const page = await env.ASSETS.fetch(request);
     const out = new Response(page.body, page);
     out.headers.set("Cache-Control", "private, no-store");
