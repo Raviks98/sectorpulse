@@ -8,7 +8,7 @@ INDICES = [
     ("Nifty 50", ["^NSEI"]),
     ("Bank Nifty", ["^NSEBANK"]),
     ("Nifty IT", ["^CNXIT"]),
-    ("Midcap 100", ["^CNXMIDCAP", "NIFTY_MIDCAP_100.NS", "^NSEMDCP50"]),
+    ("Midcap 50", ["^NSEMDCP50"]),
     ("Smallcap 250", ["NIFTYSMLCAP250.NS"]),
     ("Nifty 500", ["^CRSLDX"]),
     ("Sensex", ["^BSESN"]),
