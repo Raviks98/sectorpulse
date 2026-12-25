@@ -37,7 +37,7 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: |
           set +e
-          if [ "$(date -u +%u)" -ge 6 ]; then echo "Weekend: the market is closed, nothing to do."; exit 0; fi
+          python backend/market_day.py; if [ $? -eq 3 ]; then exit 0; fi   # a holiday or a weekend
           git config user.name "github-actions"
           git config user.email "actions@users.noreply.github.com"
           at() { date -u -d "today $1" +%s; }
