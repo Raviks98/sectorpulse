@@ -23,6 +23,7 @@ import time
 import angel_data as A
 import dawn
 import dip
+import market_day
 import notify
 import reclaim as R
 import reclaim_data as D
@@ -90,21 +91,23 @@ def completed(bars, now):
     return [b for b in bars if bar_start(b[0]) + dt.timedelta(minutes=5) <= now]
 
 
-def feed_date(snap):
-    """The calendar date most quotes were last updated on, or None when it cannot be read."""
-    days = {}
-    for q in snap.values():
-        t = q.get("t")
-        if not t:
+def quote_day(t):
+    for f in ("%d-%b-%Y %H:%M:%S", "%Y-%m-%d %H:%M:%S", "%d/%m/%Y %H:%M:%S"):
+        try:
+            return dt.datetime.strptime(str(t)[:19], f).date()
+        except ValueError:
             continue
-        for f in ("%d-%b-%Y %H:%M:%S", "%Y-%m-%d %H:%M:%S", "%d/%m/%Y %H:%M:%S"):
-            try:
-                d = dt.datetime.strptime(str(t)[:19], f).date()
-                days[d] = days.get(d, 0) + 1
-                break
-            except ValueError:
-                continue
-    return max(days, key=days.get) if days else None
+    return None
+
+
+def feed_date(snap):
+    """The newest day on which at least one stock in twenty has traded, or None when it cannot be read.
+    The time of the last trade counts: on a holiday the feed time still carries today's date (25 Dec 2026)."""
+    for key in ("tt", "t"):
+        days = [d for d in (quote_day(q[key]) for q in snap.values() if q.get(key)) if d]
+        if days:
+            return max(d for d in set(days) if days.count(d) >= max(1, len(days) * .05))
+    return None
 
 
 def new_state(today):
@@ -427,6 +430,9 @@ def scan(api_factory=None, sleep=time.sleep, clock=now_ist):
     if api_factory is None and not A.enabled():
         print("Angel One secrets are missing")
         return 1
+    if not market_day.is_open(clock()):
+        print("the market is closed today")
+        return 0
     liq = jload("reclaim_liq.json", {})
     toks = universe_tokens(liq)
     groups = jload("groups_cache.json", {})
@@ -567,6 +573,9 @@ def follow(api_factory=None, sleep=time.sleep, clock=now_ist):
     if api_factory is None and not A.enabled():
         print("Angel One secrets are missing")
         return 1
+    if not market_day.is_open(clock()):
+        print("the market is closed today")
+        return 0
     today = clock().strftime("%Y-%m-%d")
     live = jload("dawn_live.json", {})
     ledger = jload("reclaim_ledger.json", [])

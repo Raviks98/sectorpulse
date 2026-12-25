@@ -18,6 +18,7 @@ import pathlib
 import subprocess
 import sys
 
+import market_day
 import numpy as np
 import pandas as pd
 
@@ -121,9 +122,21 @@ def analyse(frames, today):
 
 def load():
     try:
-        return json.loads(OUT.read_text())
+        return drop_closed(json.loads(OUT.read_text()))
     except Exception:
         return None
+
+
+def drop_closed(st):
+    """Leaves out anything dated on a day without trading (on 25 Dec 2026 the scan ran on a holiday and noted ten trades)."""
+    bad = lambda x: bool(x.get("date")) and not market_day.is_open(x["date"])
+    if any(bad(x) for k in ("open", "closed", "days") for x in st.get(k, [])) or bad(st.get("today") or {}):
+        for k in ("open", "closed", "days"):
+            st[k] = [x for x in st.get(k, []) if not bad(x)]
+        if bad(st.get("today") or {}):
+            st["today"] = None
+        summarise(st)
+    return st
 
 
 def blank():
@@ -313,7 +326,7 @@ def published():
     try:
         subprocess.run(["git", "fetch", "-q", "origin", "main"], cwd=ROOT, check=True, timeout=30, capture_output=True)
         r = subprocess.run(["git", "show", "FETCH_HEAD:docs/data/reversal.json"], cwd=ROOT, check=True, timeout=30, capture_output=True)
-        return json.loads(r.stdout)
+        return drop_closed(json.loads(r.stdout))
     except Exception:
         return None
 
@@ -331,7 +344,7 @@ def newest(mine, other, now):
 
 def prep_main():
     now = dt.datetime.now(IST)
-    if now.weekday() >= 5 or hm(now) >= 10 * 60 + 15:
+    if not market_day.is_open(now) or hm(now) >= 10 * 60 + 15:
         print("reversal: nothing to prepare now")
         return
     p = prepare(fetch_frames(json.loads(LIST.read_text())["symbols"]), now.date())
@@ -342,8 +355,8 @@ def prep_main():
 
 def main():
     now = dt.datetime.now(IST)
-    if now.weekday() >= 5:
-        print("weekend")
+    if not market_day.is_open(now):
+        print("reversal: the market is closed today")
         return
     mins = hm(now)
     st = load()

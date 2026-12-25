@@ -2,6 +2,7 @@
 sector returns over 1 day, 1 week and 1 month, and a small history of the headline counts (for the little trend lines).
 Everything is optional: if a piece cannot be built the dashboard simply hides that card."""
 import json
+import market_day
 import numpy as np
 
 INDICES = [
@@ -108,8 +109,9 @@ def history(path, now, counts, keep=60):
     except Exception:
         h = []
     day = now.strftime("%Y-%m-%d")
-    h = [x for x in h if x.get("d") != day]
-    h.append(dict(d=day, **counts))
+    h = [x for x in h if x.get("d") != day and x.get("d") not in market_day.HOLIDAYS]
+    if day not in market_day.HOLIDAYS:
+        h.append(dict(d=day, **counts))
     h = h[-keep:]
     path.write_text(json.dumps(h))
     return h

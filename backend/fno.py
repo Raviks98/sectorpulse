@@ -12,6 +12,7 @@ import sys
 import time
 
 import angel_data as A
+import market_day
 
 OUT = pathlib.Path(__file__).resolve().parents[1] / "docs" / "data"
 IST = A.IST
@@ -19,8 +20,7 @@ MOVE, TOP, DAYS = .4, .85, 14
 #        key           name on the page     index token  its exchange  option exchange
 INDEX = (("NIFTY", "NIFTY", "99926000", "NSE", "NFO"), ("SENSEX", "SENSEX", "99919000", "BSE", "BFO"),
          ("BANKNIFTY", "BANK NIFTY", "99926009", "NSE", "NFO"), ("MIDCPNIFTY", "MIDCAP SELECT", "99926074", "NSE", "NFO"))
-# weekdays the market is closed. 2027 is the expected list, NSE had not published its own by 23 Dec 2026. Only used to choose the expiry.
-HOLIDAYS = {"2026-12-25", "2027-01-26", "2027-03-10", "2027-03-22", "2027-03-26", "2027-04-14", "2027-04-15", "2027-04-19", "2027-05-17", "2027-06-16", "2027-10-29"}
+HOLIDAYS = market_day.HOLIDAYS
 D = dt.date.fromisoformat
 
 
@@ -100,7 +100,7 @@ def at(C, day, hm, late):
 def todo(st, now):
     """(check for signals now, open trades that can be finished now)"""
     day, hm = now.date().isoformat(), now.strftime("%H:%M")
-    if now.weekday() > 4:
+    if not market_day.is_open(now):
         return False, []
     return st.get("checked") != day and hm >= "15:00", [t for t in st["open"] if t["day"] < day and hm >= "09:20"]
 

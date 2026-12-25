@@ -115,7 +115,8 @@ def snapshot(api, toks, pacer, sleep=time.sleep):
                     s = inv.get(str(x.get("symbolToken")))
                     if s:
                         out[s] = dict(ltp=x.get("ltp"), open=x.get("open"), high=x.get("high"), low=x.get("low"),
-                                      prev=x.get("close"), vol=x.get("tradeVolume"), t=x.get("exchFeedTime") or x.get("exchTradeTime"))
+                                      prev=x.get("close"), vol=x.get("tradeVolume"), t=x.get("exchFeedTime") or x.get("exchTradeTime"),
+                                      tt=x.get("exchTradeTime"))
                 break
             pacer.slow()
     return out
