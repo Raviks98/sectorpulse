@@ -4,7 +4,8 @@ Rule (all numbers fixed from the training days; nothing here is tuned on live da
   1. Regime day: the average 5-day change of the liquid stocks (close of yesterday against the close 6 trading days ago) is -1.469% or lower.
   2. At 10:15, a liquid stock (20-day average traded value >= 20 crore, price >= 50) is down at least 1.0 "unit" since the open.
      One unit = the stock's usual daily high-to-low range (20-day average).
-  3. Paper buy at the open of the 10:15 bar, paper sell at the open of the 15:15 bar. Up to 10 stocks a day, the biggest fall first, 20,000 each.
+  3. A stock that is in its lower circuit at that moment is left out and the next one takes its place.
+  4. Paper buy at the open of the 10:15 bar, paper sell at the open of the 15:15 bar. Up to 10 stocks a day, the biggest fall first, 20,000 each.
 Run from the Market loop every 5 minutes. It does the work that fits the clock: a morning regime reading, the 15:15 exits, and the entries if nobody made them yet.
 The 10:15 decision itself is normally made by the 9:15 Reclaim scan (reclaim_live.reversal_check), which is logged in to Angel One: "python backend/reversal.py prep"
 works out the regime and each stock's usual range before the open, so at 10:15 only live prices are needed. If that did not happen, the Market loop decides from Yahoo bars at 10:20.
@@ -18,6 +19,7 @@ import pathlib
 import subprocess
 import sys
 
+import circuit
 import market_day
 import numpy as np
 import pandas as pd
@@ -110,7 +112,7 @@ def analyse(frames, today):
         if len(tc) and 0 in tc.index and DECISION in tc.index and len(tc[tc.index < DECISION]) >= 10:
             oj = float(tc.loc[DECISION, "o"])
             ret = oj / o0 - 1
-            row.update(open=o0, oj=oj, ret=ret, z=ret / dvol)
+            row.update(open=o0, oj=oj, ret=ret, z=ret / dvol, lock=circuit.guess(oj, cl.loc[d1], tc[tc.index < DECISION]["l"].min()))
             if EXIT_BAR in tc.index:
                 row["ox"] = float(tc.loc[EXIT_BAR, "o"])
         rows.append(row)
@@ -249,13 +251,21 @@ def step(st, now, frames, given=None):
             td["why"] = "no 10:15 bars yet"
         else:
             td["status"] = "entered"
-            for r, q in zip(cand[:SLOTS], td["qualifiers"]):
+            places = SLOTS
+            for r, q in zip(cand, td["qualifiers"]):
+                if r.get("lock"):
+                    q["locked"] = True
+                    continue
+                if not places:
+                    break
+                places -= 1
                 q["taken"] = True
                 qty = int(PER // r["oj"])
                 if qty < 1:
                     q["taken"] = False
                     continue
                 st["open"].append(dict(symbol=r["symbol"], date=iso, entry=round(r["oj"], 2), qty=qty, z=round(r["z"], 2), fall_pct=round(r["ret"] * 100, 2)))
+            td["locked"] = [q["symbol"] for q in td["qualifiers"] if q.get("locked")]
             td["taken"] = [t["symbol"] for t in st["open"] if t["date"] == iso]
             st["days"].append(dict(date=iso, regime_on=True, trend5_pct=reg["trend5_pct"], trades=len(td["taken"]), n_qualify=len(cand)))
     if given and td["status"] in ("entered", "regime_off"):
@@ -300,7 +310,7 @@ def rows_from_quotes(prep, snap):
         if not o or not ltp or o < MIN_PRICE or not unit:
             continue
         ret = ltp / o - 1
-        rows.append(dict(symbol=s, open=float(o), oj=float(ltp), ret=ret, z=ret / unit))
+        rows.append(dict(symbol=s, open=float(o), oj=float(ltp), ret=ret, z=ret / unit, lock=circuit.at_floor(q)))
     return rows
 
 

@@ -233,6 +233,11 @@ def morning_items(out, now, path):
     for t in unsent(path, live, lambda t: f"rev:{today}:{t['symbol']}"):
         items.append(([f"rev:{today}:{t['symbol']}"], card("🔄", "Intraday Reversal", t["symbol"], None, [
             f"🟢 Entry  {rs(t['entry'])}", "🎯 Target  none", "🔴 Stop  none"], [f"🔢 {t['qty']} shares"])))
+    for key, name, L in (("dawn", "Dawn Auction", d.get("locked") if d.get("date") == today and d.get("status") == "live" else []),
+                         ("dip", "9:30 Leader Dip", [t["symbol"] for t in (d.get("dip") or {}).get("trades", []) if t.get("reason") == "locked"] if d.get("date") == today else []),
+                         ("rev", "Intraday Reversal", td.get("locked"))):
+        if L:
+            items.append(([f"{key}lock:{today}"], f"🚫 <b>{name.upper()} · NOT BOUGHT</b>\nIn the lower circuit: " + ", ".join(f"<b>{esc(s)}</b>" for s in L) + FOOT))
     reg = td.get("regime") or {}
     if td.get("status") == "regime_off" and reg.get("trend5_pct") is not None:
         items.append(([f"revoff:{today}"], f"🔄 <b>INTRADAY REVERSAL</b>\nNo trades today." + FOOT))

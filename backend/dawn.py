@@ -12,6 +12,7 @@ Costs: 0.2% a trade. 20,000 rupees a trade. The rule was fixed on data up to 202
 import numpy as np
 import pandas as pd
 
+import circuit
 import portfolio as P
 import weekly_pf as W
 
@@ -29,8 +30,9 @@ def switch(D, t):
     return bool(D["m5"].iloc[t] <= CUT)
 
 
-def trades(D, t, gm=None, done=True):
-    """The trades of day t. done False: the day is still running, so a trade that has not reached its target stays open."""
+def trades(D, t, gm=None, done=True, skip=()):
+    """The trades of day t. done False: the day is still running, so a trade that has not reached its target stays open.
+    skip: stocks that opened in their lower circuit and were left out in the morning."""
     pc, a, o, h, l, c = D["c"].iloc[t - 1], D["atr"].iloc[t - 1], *(D[k].iloc[t] for k in ("o", "h", "l", "c"))
     gap = (o / pc - 1) / a
     ok = leaders_on(D, t - 1) & (gap <= -DEPTH) & c.notna() & ((h > l) | (not done)) & ((c / pc - 1).abs() <= 0.35)
@@ -38,6 +40,8 @@ def trades(D, t, gm=None, done=True):
     for s in gap[ok].sort_values(kind="stable").index:
         if len(out) >= SLOTS:
             break
+        if s in skip:
+            continue
         qty = int(PER // o[s])
         if qty < 1:
             continue
@@ -91,7 +95,9 @@ def replay(D, gm=None):
     return dict(ver=VER, rule=RULE, start=s0, end=str(ix[-1].date()), sessions=n, on_days=on, summary=summary(C, curve_of(C, s0)), parts=parts, by_year=by, curve=curve_of(C, s0), trades=C[::-1])
 
 
-def live_update(path, D, fin, now, gm=None):
+def live_update(path, D, fin, now, gm=None, live=None):
+    """live: the morning's file, for the stocks it left out because they opened in their lower circuit."""
+    out = lambda day: set((live or {}).get("locked") or []) if (live or {}).get("date") == day else set()
     ix = D["c"].index
     end = len(ix) - 1 if fin else len(ix) - 2
     st = P.load(path)
@@ -102,14 +108,14 @@ def live_update(path, D, fin, now, gm=None):
         if day <= st["last_date"]:
             continue
         on = switch(D, t - 1)
-        C = trades(D, t, gm) if on else []
+        C = trades(D, t, gm, skip=out(day)) if on else []
         st["closed"] += C
         st["days"].append(dict(date=day, m5=round(float(D["m5"].iloc[t - 1] * 100), 3), on=on, trades=len(C), pnl=round(sum(c["pnl"] for c in C), 0)))
         st["last_date"] = day
     del st["days"][:-120]
     t = len(ix) - 1
     on = switch(D, t - 1)
-    st["today"] = dict(date=str(ix[t].date()), on=on, m5=round(float(D["m5"].iloc[t - 1] * 100), 3), live=end < t, trades=trades(D, t, gm, done=end == t) if on else [])
+    st["today"] = dict(date=str(ix[t].date()), on=on, m5=round(float(D["m5"].iloc[t - 1] * 100), 3), live=end < t, trades=trades(D, t, gm, done=end == t, skip=out(str(ix[t].date()))) if on else [])
     q = leaders_on(D, end)
     c, a = D["c"].iloc[end], D["atr"].iloc[end]
     L = [dict(symbol=s, group=(gm or {}).get(s, ""), close=round(float(c[s]), 2), limit=round(float(c[s] * (1 - DEPTH * a[s])), 2), drop=round(float(DEPTH * a[s] * 100), 1), rs=int(round(D["rs"][s].iloc[end])),
@@ -123,7 +129,7 @@ def live_update(path, D, fin, now, gm=None):
 
 def from_quotes(nxt, snap, now):
     """The trades of this morning from live quotes. nxt: the list saved the evening before. snap: {symbol: quote} with open, high, ltp and prev."""
-    out = dict(date=now.date().isoformat(), generated=now.strftime("%d %b %Y, %H:%M IST"), ts=int(now.timestamp()), on=bool(nxt.get("on")), after=nxt.get("after"), listed=len(nxt.get("list") or []), quoted=0, trades=[])
+    out = dict(date=now.date().isoformat(), generated=now.strftime("%d %b %Y, %H:%M IST"), ts=int(now.timestamp()), on=bool(nxt.get("on")), after=nxt.get("after"), listed=len(nxt.get("list") or []), quoted=0, trades=[], locked=[])
     if not out["on"]:
         return dict(out, status="off")
     got, moved = [], 0
@@ -137,6 +143,9 @@ def from_quotes(nxt, snap, now):
             moved += 1
             continue
         if o <= x["limit"] and o / x["close"] > 0.65:
+            if circuit.at_floor(q, o):                               # opened in its lower circuit: not bought, the next stock takes the place
+                out["locked"].append(x["symbol"])
+                continue
             got.append(((o / x["close"] - 1) / (1 - x["limit"] / x["close"]), x, o, h, ltp))
     if out["quoted"] < 0.6 * out["listed"]:
         return dict(out, status="no_data")
@@ -166,7 +175,7 @@ def expected(nxt, first, last, now):
             continue
         seen += 1
         depth = (1 - o / x["close"]) / (1 - x["limit"] / x["close"])
-        if depth >= 1 and PER // o >= 1:
+        if depth >= 1 and PER // o >= 1 and not (circuit.num(b.get("lc")) > 0 and circuit.at_floor(b, o)):
             got.append(dict(symbol=x["symbol"], group=x.get("group", ""), expect=round(o, 2), limit=x["limit"], target=x["close"], gap=round((o / x["close"] - 1) * 100, 2), depth=round(depth, 2), qty=int(PER // x["limit"])))
     got.sort(key=lambda g: (-g["depth"], g["symbol"]))
     return dict(date=now.date().isoformat(), generated=now.strftime("%d %b %Y, %H:%M IST"), clock=now.strftime("%H:%M:%S"), ts=int(now.timestamp()), on=True, after=nxt.get("after"), status="expected",

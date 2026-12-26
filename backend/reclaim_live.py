@@ -21,6 +21,7 @@ import sys
 import time
 
 import angel_data as A
+import circuit
 import dawn
 import dip
 import market_day
@@ -291,7 +292,7 @@ def cycle(api, toks, st, ledger, liq, groups, now, pacer_q, pacer_c, sleep=time.
         sig = R.day_signal(done_bars, prev_close=pc)
         if sig and f"{s}-{today}" not in have:
             e = new_entry(s, today, sig, bars, snap.get(s), now)
-            if R.entry_ok(e["entry"], pc, sig["vol_x"]):
+            if R.entry_ok(e["entry"], pc, sig["vol_x"]) and not circuit.at_floor(snap.get(s)):
                 ledger.append(e)
                 newsig += 1
     # follow today's open entries
@@ -315,6 +316,19 @@ def universe_tokens(liq):
     return {s: t for s, t in uni.items() if not (s in liq and liq[s] < R.P["min_value_cr"])}
 
 
+def with_limits(api, uni, snap, syms, sleep=time.sleep):
+    """Adds today's lower limit to the quotes of the stocks that are about to be bought. When Angel One does not give it, circuit.py judges from the price."""
+    miss = {s: uni[s] for s in syms if s in uni and snap.get(s) and not snap[s].get("lc")}
+    try:
+        got = D.limits(api, miss, sleep=sleep) if miss else {}
+    except Exception as e:
+        print("lower limits not read:", A.scrub(e))
+        got = {}
+    for s, x in got.items():
+        snap[s] = dict(snap[s], lc=x.get("lc"), newest=x.get("ltp"))
+    return snap
+
+
 def reversal_check(api, now, sleep=time.sleep, clock=now_ist):
     """The 10:15 Intraday Reversal decision on Angel One prices. Any problem leaves it to the Market loop's own check a few minutes later."""
     prep = V.load_prep(now.date())
@@ -327,6 +341,9 @@ def reversal_check(api, now, sleep=time.sleep, clock=now_ist):
     fd = feed_date(snap)
     if fd and fd != now.date():
         return False
+    if prep["regime"].get("on"):
+        near = sorted((r for r in V.rows_from_quotes(prep, snap) if r["z"] <= V.Z_CUT), key=lambda r: r["z"])[:50]
+        with_limits(api, uni, snap, [r["symbol"] for r in near], sleep)
     return V.enter_from_quotes(prep, snap, clock())
 
 
@@ -398,7 +415,8 @@ def dawn_check(api, now, sleep=time.sleep):
         old.update(generated=now.strftime("%d %b %Y, %H:%M IST"), ts=int(now.timestamp()))
         jsave("dawn_live.json", old)
         return "updated"
-    res = dawn.from_quotes(nxt, snap, now)
+    low = [x["symbol"] for x in nxt["list"] if 0 < circuit.num((snap.get(x["symbol"]) or {}).get("open")) <= x["limit"]]
+    res = dawn.from_quotes(nxt, with_limits(api, uni, snap, low, sleep), now)
     if res["status"] == "live":
         res["dip"] = dict(status="wait", trades=[dip.pick(t) for t in res["trades"]])
     jsave("dawn_live.json", res)
@@ -416,8 +434,8 @@ def dip_check(api, now, sleep=time.sleep):
     if d["status"] == "wait":
         if now.strftime("%H:%M") > "09:33":                      # too late to call it the 9:30 price; settled from the candles after the close
             return "9:30 missed"
-        dip.enter(d["trades"], snap)
-        if any(t["reason"] == "open" for t in d["trades"]):
+        dip.enter(d["trades"], with_limits(api, uni, snap, [t["symbol"] for t in d["trades"]], sleep))
+        if any(t["reason"] == "open" for t in d["trades"]) or all(t["reason"] == "locked" for t in d["trades"]):
             d.update(status="live", bought=now.strftime("%H:%M:%S"))
     else:
         dip.follow(d["trades"], snap)

@@ -942,7 +942,8 @@ def main():
         print("weekly leaders: market", wl["market"]["on"], "open", len(wl["positions"]), "closed", len(wl["closed"]))
         try:
             import dawn
-            da = dawn.live_update(OUT / "dawn.json", D, bool(pfin), now, grp)
+            lf = OUT / "dawn_live.json"
+            da = dawn.live_update(OUT / "dawn.json", D, bool(pfin), now, grp, json.loads(lf.read_text()) if lf.exists() else None)
             dump("dawn.json", da)
             print("dawn auction: next on", da["next"]["on"], "list", len(da["next"]["list"]), "closed", len(da["closed"]))
         except Exception as ex:

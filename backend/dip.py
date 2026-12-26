@@ -6,6 +6,7 @@ and sold at the end of the same day. No target and no stop. 20,000 rupees a stoc
   live_update(...) - on every full scan; after the close each trade is settled on real one-minute prices (the 9:30 opening price and the last price of the day),
                      the way the past test was done. State in docs/data/dip.json
 The past test is docs/data/dip_replay.json: real one-minute prices, 2018 to December 2026. The 9:30 entry and the day-end exit were picked after seeing those years."""
+import circuit
 import dawn
 import portfolio as P
 
@@ -28,10 +29,13 @@ def pick(t):
 
 
 def enter(trades, snap):
-    """The 9:30 prices. A stock without a quote keeps waiting and is settled from the day's candles after the close."""
+    """The 9:30 prices. A stock in its lower circuit is not bought. A stock without a quote keeps waiting and is settled from the day's candles after the close."""
     for t in trades:
-        p = float((snap.get(t["symbol"]) or {}).get("ltp") or 0)
-        if t["reason"] == "wait" and p > 0 and PER // p >= 1:
+        q = snap.get(t["symbol"]) or {}
+        p = float(q.get("ltp") or 0)
+        if t["reason"] == "wait" and p > 0 and circuit.at_floor(q):
+            t["reason"] = "locked"
+        elif t["reason"] == "wait" and p > 0 and PER // p >= 1:
             price(t, p, p, "open")
     return trades
 
@@ -92,6 +96,8 @@ def settle(trades, D, t, minutes):
     for x in trades:
         x = dict(x)
         q = None
+        if x.get("reason") == "locked":
+            continue
         try:
             q = from_candles(minutes(x["symbol"], day)) if minutes else None
         except Exception as e:

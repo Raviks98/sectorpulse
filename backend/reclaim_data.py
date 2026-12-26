@@ -116,7 +116,27 @@ def snapshot(api, toks, pacer, sleep=time.sleep):
                     if s:
                         out[s] = dict(ltp=x.get("ltp"), open=x.get("open"), high=x.get("high"), low=x.get("low"),
                                       prev=x.get("close"), vol=x.get("tradeVolume"), t=x.get("exchFeedTime") or x.get("exchTradeTime"),
-                                      tt=x.get("exchTradeTime"))
+                                      tt=x.get("exchTradeTime"), lc=x.get("lowerCircuit"))
                 break
             pacer.slow()
+    return out
+
+
+def limits(api, toks, sleep=time.sleep):
+    """Today's official lower price limit and the newest price of a few stocks, asked just before a buy: {symbol: dict(lc, ltp)}. What does not come back is left out."""
+    inv, out = {str(t): s for s, t in toks.items()}, {}
+    items = list(inv)
+    for k in range(0, len(items), 50):
+        for wait in (0, 1.2, 1.5):
+            sleep(wait)
+            try:
+                r = api.getMarketData("FULL", {"NSE": items[k:k + 50]})
+            except Exception:
+                continue
+            if r and r.get("status"):
+                for x in (r.get("data") or {}).get("fetched") or []:
+                    s = inv.get(str(x.get("symbolToken")))
+                    if s:
+                        out[s] = dict(lc=x.get("lowerCircuit"), ltp=x.get("ltp"))
+                break
     return out
