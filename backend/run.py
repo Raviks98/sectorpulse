@@ -898,6 +898,11 @@ def main():
         print("overview: sectors", len(ov["sectors"]), "indices", len(ov["indices"]), "history", len(ov["history"]))
     except Exception as ex:
         print("overview skipped:", ex)
+    try:
+        import nifty_range
+        nifty_range.main(yf)
+    except Exception as ex:
+        print("nifty range skipped:", ex)
     strength = dict(rs={r.symbol: int(r.rs) for r in df.itertuples()},
                     front=sorted(df[df.front].symbol), gstatus={g["group"]: g["status"] for g in board})
     for tf in ("1d", "1w"):
