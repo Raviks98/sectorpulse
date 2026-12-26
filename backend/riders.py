@@ -415,10 +415,11 @@ def main(now=None):
     today = now.date() if now.hour >= 17 else now.date() - dt.timedelta(days=1)     # the file of a session comes out in the evening
     while today.weekday() > 4:
         today -= dt.timedelta(days=1)
-    if st and st.get("ver") == VER and st["last_date"] >= today.isoformat():
+    mo = load(OUT / "monthly.json")
+    if st and st.get("ver") == VER and st["last_date"] >= today.isoformat() and mo and mo["last_date"] >= st["last_date"]:
         print("results riders: already has", st["last_date"])
         return 0
-    if st and day_file(today) is None and pd.bdate_range(st["last_date"], today).size <= 2:
+    if st and mo and day_file(today) is None and pd.bdate_range(st["last_date"], today).size <= 2:
         print("results riders: the file of", today, "is not out yet, or it was a holiday")
         return 0
     x, rows, acts, ch = download(today)
@@ -428,6 +429,11 @@ def main(now=None):
     path.write_text(json.dumps(st, separators=(",", ":"), default=float))
     print("results riders:", st["last_date"], "value", st["summary"]["value"], "held", len(st["positions"]), "to buy", [p["symbol"] for p in st["pending"]], "to sell", [p["symbol"] for p in st["positions"] if p["go"]],
           "closed", len(st["closed"]), "coming", len(st["coming"]))
+    try:
+        import monthly
+        monthly.evening(W, now)
+    except Exception as ex:                                           # the next evening run tries again
+        print("monthly momentum skipped:", repr(ex))
     return 0
 
 

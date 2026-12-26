@@ -333,10 +333,25 @@ def riders_items(out, now, path):
     return items
 
 
+def monthly_items(out, now, path):
+    """After a month-end check: one message with the month's changes."""
+    st = load(out / "monthly.json")
+    day = st.get("last_date") if st else None
+    if not day or st.get("picked") != day or not 0 <= (now.date() - dt.date.fromisoformat(day)).days <= 5:
+        return []
+    buy, sell = st.get("pending", [])[:st.get("free", 0)], [p for p in st.get("positions", []) if p.get("go")]
+    key = f"monthly:{day}"
+    if key in set((load(path) or {}).get("sent", [])):
+        return []
+    L = ["🔴 Sell at the next open"] + [f"{p['symbol']}  {rs(p['last'])}{move(p['last'], p['entry'])}" for p in sell] if sell else []
+    L += ["🟢 Buy at the next open"] + [f"{p['symbol']}  about {int(st['place'] // p['close'])} shares, last close {rs(p['close'])}" for p in buy] if buy else []
+    return [([key], card("📅", "Monthly Momentum · Changes for the month", f"{len(sell)} out, {len(buy)} in", None, L or ["No change this month"]))]
+
+
 def riders(out=OUT, now=None, post=send):
     now = now or dt.datetime.now(IST)
     path = out / "telegram_riders.json"
-    return once(path, riders_items(out, now, path), now.date().isoformat(), post) if enabled() else 0
+    return once(path, riders_items(out, now, path) + monthly_items(out, now, path), now.date().isoformat(), post) if enabled() else 0
 
 
 def samples():
