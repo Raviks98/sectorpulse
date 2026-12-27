@@ -53,7 +53,7 @@ def run(tmp_path, monkeypatch, start, fail_login=0):
 def test_a_whole_afternoon(tmp_path, monkeypatch):
     got, box, go = run(tmp_path, monkeypatch, "10:42:00")
     assert [(t, h.split("<b>")[1].split("</b>")[0]) for t, h, _ in got] == [
-        ("11:25", "9:15 RECLAIM · EXIT"), ("15:00", "SQUARE-OFF REMINDER"), ("15:10", "9:15 RECLAIM · EXIT"),
+        ("11:25", "9:15 RECLAIM · EXIT"), ("15:00", "SQUARE-OFF REMINDER"), ("15:10", "9:15 RECLAIM · EXIT"), ("15:10", "SELL NOW · SQUARE-OFF 3:15"),
         ("15:36", "DAWN AUCTION · EXIT"), ("15:36", "9:30 LEADER DIP · EXIT"), ("15:36", "DAY SUMMARY")]
     assert "4 trades: 3 won, 1 lost" in got[-1][2] and box["now"].strftime("%H:%M") == "15:36" and box["logins"] <= 6
     n = len(got)
@@ -95,4 +95,4 @@ def test_only_reversal_trades_are_followed_without_a_login(tmp_path, monkeypatch
             return None
         over = hm >= "15:24"
         return dict(days=[dict(date=DAY)], today=dict(date=DAY, status="closed" if over else "entered"), open=[] if over else [t], closed=[dict(t, exit=102.0, net_pct=0.018, pnl=360.0)] if over else [])
-    assert idle(tmp_path, monkeypatch, published)[0] == [("10:50", "INTRADAY REVERSAL"), ("15:00", "SQUARE-OFF REMINDER"), ("15:25", "INTRADAY REVERSAL · EXIT"), ("15:36", "DAY SUMMARY")]
+    assert idle(tmp_path, monkeypatch, published)[0] == [("10:50", "INTRADAY REVERSAL"), ("15:00", "SQUARE-OFF REMINDER"), ("15:10", "SELL NOW · SQUARE-OFF 3:15"), ("15:25", "INTRADAY REVERSAL · EXIT"), ("15:36", "DAY SUMMARY")]
