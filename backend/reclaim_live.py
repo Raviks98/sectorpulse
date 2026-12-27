@@ -626,6 +626,8 @@ def follow(api_factory=None, sleep=time.sleep, clock=now_ist):
         tell(clock())
         if "15:00" <= now.strftime("%H:%M") < "15:20":
             tell(clock(), notify.reminder)
+        if "15:10" <= now.strftime("%H:%M") < "15:20":
+            tell(clock(), notify.squareoff)
         if final:
             last += 1
             if last >= 3 or all(t["done"] for t in notify.day_trades(OUT, clock())):

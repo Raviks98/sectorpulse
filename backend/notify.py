@@ -29,8 +29,40 @@ FOOT = "\n<i>Paper trade, for education only. Not advice.</i>"
 
 
 class Msg(str):
-    """A message text that can carry the stock whose chart button is shown under it."""
+    """A message text that can carry the stock whose chart button is shown under it, and whether it asks to buy or to sell."""
     chart = None
+    side = None
+
+
+# Only the setups of the portfolio send messages. The list is config/telegram.json here; the PC version puts its own My plan in place of chosen().
+KEYS = dict(expected=("dawn", None), dawn=("dawn", "BUY"), dawnlock=("dawn", None), dawnout=("dawn", "SELL"), dip=("dip", "BUY"), diplock=("dip", None), dipout=("dip", "SELL"),
+            reclaim=("reclaim", "BUY"), reclaimout=("reclaim", "SELL"), rev=("reversal", "BUY"), revlock=("reversal", None), revoff=("reversal", None), revout=("reversal", "SELL"),
+            agrade=("agrade", "BUY"), agradeout=("agrade", "SELL"), weekly=("weekly", "BUY"), wsell=("weekly", "SELL"), wsold=("weekly", None),
+            ridersbuy=("riders", "BUY"), riderssell=("riders", "SELL"), ridersin=("riders", None), ridersout=("riders", None), riders=("riders", None), monthly=("momentum", "BUY"),
+            night=("fno", "BUY"), nightdue=("fno", "SELL"), nightout=("fno", None), nightno=("fno", None), nightbad=("fno", None), reminder=(None, "SELL"), squareoff=(None, "SELL"))
+SETUPS = {"Dawn Auction": "dawn", "9:30 Leader Dip": "dip", "9:15 Reclaim": "reclaim", "Intraday Reversal": "reversal"}
+
+
+def chosen():
+    """The setups that may send messages, or None for all of them."""
+    try:
+        L = json.loads((OUT.parents[1] / "config" / "telegram.json").read_text())["setups"]
+        return set(L) if isinstance(L, list) else None
+    except Exception:
+        return None
+
+
+def wanted(key):
+    pick, p = chosen(), key.split(":")
+    s = KEYS.get(p[0], (None, None))[0]
+    if s == "fno" and p[0] in ("night", "nightdue", "nightout") and pick is not None and p[-1] != "NIFTY":       # the plan holds one NIFTY lot
+        return False
+    return pick is None or s is None or s in pick
+
+
+def mine(T):
+    pick = chosen()
+    return [t for t in T if pick is None or SETUPS[t["setup"]] in pick]
 
 
 def enabled():
@@ -77,8 +109,11 @@ def once(path, items, today, post):
     """items: [(keys, text)]. Sends each text that has a new key and remembers its keys when it went through. Returns how many were sent."""
     sent, n, bad = load(path).get("sent", {}), 0, 0
     for keys, text in items:
-        if not keys or all(k in sent for k in keys):
+        if not keys or all(k in sent for k in keys) or not wanted(keys[0]):
             continue
+        side, chart = KEYS.get(keys[0].split(":")[0], (None, None))[1], getattr(text, "chart", None)
+        text = Msg(text)
+        text.chart, text.side = chart, side
         if post(text):
             sent.update({k: today for k in keys})
             n += 1
@@ -175,7 +210,7 @@ money = lambda v: ("+" if v >= 0 else "-") + f"₹{abs(v):,.0f}"
 def reminder(out=OUT, now=None, post=send):
     """15:00: what is still open. Nothing is sent when everything is closed."""
     now = now or dt.datetime.now(IST)
-    left = [t for t in day_trades(out, now) if not t["done"]]
+    left = [t for t in mine(day_trades(out, now)) if not t["done"]]
     if not enabled() or not left:
         return 0
     today = now.date().isoformat()
@@ -183,6 +218,17 @@ def reminder(out=OUT, now=None, post=send):
         f"<b>{esc(t['symbol'])}</b> · {t['setup']}\nLast {rs(t['exit'])}  ({t['pct']:+.1f}% after costs)" for t in left)
     text += "\n" + FOOT
     return once(out / "telegram_morning.json", [([f"reminder:{today}"], text)], today, post)
+
+
+def squareoff(out=OUT, now=None, post=send):
+    """Just before 15:15: the intraday trades to sell now. Zerodha closes what is left at 15:25 and charges for it."""
+    now = now or dt.datetime.now(IST)
+    left = [t for t in mine(day_trades(out, now)) if not t["done"]]
+    if not enabled() or not left:
+        return 0
+    today = now.date().isoformat()
+    text = f"🔴 <b>SELL NOW · SQUARE-OFF 3:15</b>\n{len(left)} intraday trade{'s' * (len(left) != 1)} to close\n\n" + "\n".join(f"• <b>{esc(t['symbol'])}</b> · {t['setup']}  {rs(t['exit'])}" for t in left)
+    return once(out / "telegram_morning.json", [([f"squareoff:{today}"], text + "\n" + FOOT)], today, post)
 
 
 def summary_key(today, T):
@@ -194,7 +240,11 @@ def summary(out=OUT, now=None, post=send):
     T = day_trades(out, now)
     if not enabled() or not T:
         return 0
-    today, D = now.date().isoformat(), [t for t in T if t["done"]]
+    today, key = now.date().isoformat(), summary_key(now.date().isoformat(), T)
+    T = mine(T)
+    if not T:                                                # nothing of the portfolio today: noted as done, not sent
+        return once(out / "telegram_morning.json", [([key], "")], today, lambda m: True) * 0
+    D = [t for t in T if t["done"]]
     win = sum(t["pct"] > 0 for t in D)
     text = f"📋 <b>DAY SUMMARY</b> · {now.strftime('%d %b')}\n{len(D)} trade{'s' * (len(D) != 1)}: {win} won, {len(D) - win} lost\n💰 Total  <b>{money(sum(t['pnl'] for t in D))}</b>\n"
     for s in ("Dawn Auction", "9:30 Leader Dip", "9:15 Reclaim", "Intraday Reversal"):
@@ -204,7 +254,7 @@ def summary(out=OUT, now=None, post=send):
     miss = [t for t in T if not t["done"]]
     if miss:
         text += "\nNo final price yet: " + ", ".join(esc(t["symbol"]) for t in miss) + "\n"
-    return once(out / "telegram_morning.json", [([summary_key(today, T)], text + "\nAfter costs, about ₹20,000 a trade. The evening scan can change the last prices slightly." + FOOT)], today, post)
+    return once(out / "telegram_morning.json", [([key], text + "\nAfter costs, about ₹20,000 a trade. The evening scan can change the last prices slightly." + FOOT)], today, post)
 
 
 def morning_items(out, now, path):
@@ -261,8 +311,13 @@ def started(out=OUT, now=None, post=send):
         return 0
     today, nxt = now.date().isoformat(), load(out / "dawn.json").get("next") or {}
     on = nxt.get("on") and nxt.get("after", "9") < today
-    text = f"✅ <b>Morning scanner started</b> at {now.strftime('%H:%M')}\nDawn Auction and 9:30 Leader Dip: " + (
-        f"on today, {len(nxt.get('list') or [])} stocks on the list" if on else "off today") + "\n9:15 Reclaim and Intraday Reversal: watching"
+    pick = chosen()
+    has = lambda *s: [n for n, k in SETUPS.items() if k in s and (pick is None or k in pick)]
+    text = f"✅ <b>Morning scanner started</b> at {now.strftime('%H:%M')}"
+    if has("dawn", "dip"):
+        text += f"\n{' and '.join(has('dawn', 'dip'))}: " + (f"on today, {len(nxt.get('list') or [])} stocks on the list" if on else "off today")
+    if has("reclaim", "reversal"):
+        text += f"\n{' and '.join(has('reclaim', 'reversal'))}: watching"
     return once(out / "telegram_morning.json", [([f"started:{today}"], text)], today, post)
 
 
@@ -350,7 +405,9 @@ def monthly_items(out, now, path):
         return []
     L = ["🔴 Sell at the next open"] + [f"{p['symbol']}  {rs(p['last'])}{move(p['last'], p['entry'])}" for p in sell] if sell else []
     L += ["🟢 Buy at the next open"] + [f"{p['symbol']}  about {int(st['place'] // p['close'])} shares, last close {rs(p['close'])}" for p in buy] if buy else []
-    return [([key], card("📅", "Monthly Momentum · Changes for the month", f"{len(sell)} out, {len(buy)} in", None, L or ["No change this month"]))]
+    m = card("📅", "Monthly Momentum · Changes for the month", f"{len(sell)} out, {len(buy)} in", None, L or ["No change this month"])
+    m.chart = None                                           # the line under the title is a count, not a stock
+    return [([key], m)]
 
 
 def riders(out=OUT, now=None, post=send):
