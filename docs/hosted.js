@@ -4,7 +4,9 @@
 const HOSTED=(()=>{
 const SRC={"1m":["1m",1],"3m":["1m",3],"5m":["5m",5],"15m":["15m",15],"30m":["30m",30],"1h":["60m",60],"2h":["60m",120],"1d":["1d",0]},IST=19800,mem={},file={};
 const get=k=>{try{return JSON.parse(localStorage.getItem("sp-chart-"+k))}catch(e){return mem[k]||null}},put=(k,v)=>{mem[k]=v;try{localStorage.setItem("sp-chart-"+k,JSON.stringify(v))}catch(e){throw new Error("This browser did not save it")}};
-const J=async n=>{const c=file[n];if(c&&Date.now()-c.t<300000)return c.d;const r=await fetch("data/"+n+".json",{cache:"no-store"});const d=r.ok?await r.json():null;file[n]={t:Date.now(),d};return d};
+/* the data files change all day on GitHub; the copy beside this page is only as new as the page */
+const RAW="https://raw.githubusercontent.com/Raviks98/sectorpulse/main/docs/data/";
+const J=async n=>{const c=file[n];if(c&&Date.now()-c.t<300000)return c.d;let r=null;try{r=await fetch(RAW+n+".json",{cache:"no-store"})}catch(e){}if(!r||!r.ok)r=await fetch("data/"+n+".json",{cache:"no-store"});const d=r.ok?await r.json():null;file[n]={t:Date.now(),d};return d};
 const LAST={};
 async function ask(s,src,to,d){const r=await fetch(`/api/candles?s=${encodeURIComponent(s)}&i=${src}${to?"&to="+to:""}${d?"&d="+d:""}`,{cache:"no-store"});if(!r.ok)throw new Error(r.status===404?"No candles for "+s:"The price source did not answer. Try again in a minute.");const j=await r.json(),x=j.chart&&j.chart.result&&j.chart.result[0],q=x&&x.indicators&&x.indicators.quote&&x.indicators.quote[0];if(!x||!x.timestamp||!q)return[];
  const M=x.meta||{},Z=x.timestamp.length-1,dy=t=>Math.floor((t+IST)/86400),o=[];if(M.regularMarketTime)LAST[s]=[M.regularMarketPrice,M.regularMarketTime];x.timestamp.forEach((t,i)=>{let c=q.close[i],h=q.high[i],l=q.low[i];if(!(c>0)&&src==="1d"&&i===Z&&M.regularMarketPrice>0&&dy(M.regularMarketTime||0)===dy(t)){c=M.regularMarketPrice;h=Math.max(h||0,M.regularMarketDayHigh||0);l=Math.min(l||1/0,M.regularMarketDayLow||1/0)}if(!(c>0))return;const p=q.open[i]||c;o.push([t+IST,p,Math.max(h||c,p,c),Math.min(l||c,p,c),c,q.volume[i]||0])});return o}
