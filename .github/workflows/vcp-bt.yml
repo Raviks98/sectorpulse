@@ -1,5 +1,5 @@
 name: VCP past replay
-# Run by hand. Replays the Contractions breakouts from NSE daily files.
+# Run by hand. Replays VCP breakouts from NSE daily files: our rules and a public screener's rules side by side.
 on:
   workflow_dispatch:
 permissions:
@@ -15,12 +15,17 @@ jobs:
           python-version: "3.12"
           cache: pip
       - run: pip install -r requirements.txt
-      - run: python -u backend/vcp_bt.py
+      - name: Get the public screener at one fixed version
+        run: |
+          git init -q /tmp/scr && cd /tmp/scr
+          git fetch -q --depth 1 https://github.com/tradermonty/claude-trading-skills 225337af3d8e93b9b093999e91f5a480f6e86d96
+          git checkout -q FETCH_HEAD
+      - run: python -u backend/vcp_compare.py /tmp/scr/skills/vcp-screener/scripts
       - name: Save
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add docs/data/vcp_bt.json
+          git add docs/data/vcp_compare.json
           git diff --cached --quiet && exit 0
-          git commit -m "VCP replay data"
+          git commit -m "VCP comparison data"
           for i in 1 2 3 4 5; do git pull --rebase --autostash && git push && break || sleep 5; done
