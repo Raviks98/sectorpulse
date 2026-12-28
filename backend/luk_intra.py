@@ -219,49 +219,82 @@ def daily():
     return frames, rows
 
 
-def fetch(api=None, frames=None, rows=None, toks=None, budget=17400):
+def ask(api, token, a, b, P, sleep=time.sleep):
+    """5-minute candles of one stock. When Angel One says too fast, rest properly instead of asking again at once."""
+    import angel_data as A
+    import reclaim_data as D
+    last = "no answer"
+    for k in range(6):
+        sleep(P["gap"])
+        try:
+            r = api.getCandleData(dict(exchange="NSE", symboltoken=token, interval="FIVE_MINUTE", fromdate=a, todate=b))
+            if r and r.get("status"):
+                P["good"] += 1
+                if P["good"] % 40 == 0:
+                    P["gap"] = max(P["least"], P["gap"] * .85)
+                return [D.norm(x) for x in (r.get("data") or []) if "09:15" <= str(x[0])[11:16] <= "15:25"]
+            last = A.scrub(f"{(r or {}).get('message')} {(r or {}).get('errorcode')}")
+        except Exception as e:
+            last = A.scrub(f"{type(e).__name__}: {e}")
+        if "rate" in last.lower() or "too many" in last.lower():
+            P["refused"] += 1
+            P["gap"] = min(5., P["gap"] * 1.3)
+            sleep(min(120, 15 * 2 ** k))
+        else:
+            sleep(2 + 3 * k)
+    raise RuntimeError(last)
+
+
+def fetch(api=None, frames=None, rows=None, toks=None, budget=17400, sleep=time.sleep):
+    """Saves what it has every 200 requests, so a later run can go on from there."""
     import angel_data as A
     import reclaim_data as D
     BOX.mkdir(exist_ok=True)
     if rows is None:
-        frames, rows = daily()
+        frames, rows = pickle.load(open(BOX / "daily.pkl", "rb")) if (BOX / "daily.pkl").exists() else daily()
         pickle.dump((frames, rows), open(BOX / "daily.pkl", "wb"))
     print("watch rows", {k: sum(w["kind"] == k for v in rows.values() for w in v) for k in CAP}, "stocks", len(rows), flush=True)
-    toks, api, pace, t0, W5, none = toks or D.load_universe(True), api or A.login(), D.Pacer(.36), time.time(), {}, []
+    toks, api, t0, none = toks or D.load_universe(True), api or A.login(), time.time(), []
+    P = dict(gap=1., least=.45, good=0, refused=0)
+    raw, seen = pickle.load(open(BOX / "part.pkl", "rb")) if (BOX / "part.pkl").exists() else ({}, set())
     jobs = []
     for s, ws in rows.items():
         for b in sorted({(dt.date.fromisoformat(w["d"]) - FROM).days // BLOCK for w in ws}):
             jobs.append((s, FROM + dt.timedelta(days=b * BLOCK)))
     np.random.default_rng(5).shuffle(jobs)                            # if time runs out, what is missing is a fair mix
-    print("requests", len(jobs), "without a token", len([s for s in rows if s not in toks]), flush=True)
-    done = 0
-    for n, (s, a) in enumerate(jobs):
+    todo = [q for q in jobs if (q[0], str(q[1])) not in seen and q[0] in toks]
+    print("requests", len(jobs), "to do", len(todo), "without a token", len([s for s in rows if s not in toks]), flush=True)
+
+    def save():
+        pickle.dump((raw, seen), open(BOX / "part.pkl", "wb"))
+        pickle.dump({s: {d: np.array(sorted(x), float) for d, x in g.items()} for s, g in raw.items()}, open(BOX / "bars.pkl", "wb"))
+    for n, (s, a) in enumerate(todo):
         if time.time() - t0 > budget:
             print("time is up", flush=True)
             break
-        if s not in toks:
-            continue
         need = {w["d"] for w in rows[s]}
         try:
-            C = D.candles5(api, toks[s], f"{a} 09:15", f"{a + dt.timedelta(days=BLOCK - 1)} 15:30", pace)
+            C = ask(api, toks[s], f"{a} 09:15", f"{a + dt.timedelta(days=BLOCK - 1)} 15:30", P, sleep)
         except Exception as e:
             none.append(s)
-            if len(none) in (1, 50, 300):
+            if len(none) <= 5 or len(none) % 50 == 0:
                 print("no candles", s, A.scrub(e), flush=True)
-            if len(none) > 300 and len(none) > n / 2:
-                raise SystemExit("too many failures")
+            if len(none) > 40 and len(none) > n / 2:
+                print("too many failures", flush=True)
+                break
             continue
-        done += 1
-        G = W5.setdefault(s, {})
+        seen.add((s, str(a)))
+        G = raw.setdefault(s, {})
         for r in C:
             if r[0][:10] in need:
                 G.setdefault(r[0][:10], []).append((int(r[0][11:13]) * 60 + int(r[0][14:16]), *r[1:]))
-        if n % 400 == 0:
-            print(n, "of", len(jobs), round(time.time() - t0), "s, slowed", pace.slowed, flush=True)
-    W5 = {s: {d: np.array(sorted(x), float) for d, x in g.items()} for s, g in W5.items()}
-    pickle.dump(W5, open(BOX / "bars.pkl", "wb"))
-    print("answered", done, "of", len(jobs), "failed", len(none), flush=True)
-    return W5
+        if n % 50 == 0:
+            print(n, "of", len(todo), round(time.time() - t0), "s, refused", P["refused"], "wait", round(P["gap"], 2), flush=True)
+        if n % 200 == 199:
+            save()
+    save()
+    print("have", len(seen), "of", len(jobs), "failed", len(none), "finished" if len(seen) >= .97 * len(jobs) - 30 else "NOT COMPLETE", flush=True)
+    return pickle.load(open(BOX / "bars.pkl", "rb"))
 
 
 if __name__ == "__main__":

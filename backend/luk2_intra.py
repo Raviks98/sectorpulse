@@ -223,7 +223,7 @@ if __name__ == "__main__":
     I.BOX, I.CAP = BOX, CAPW
     if sys.argv[1] == "fetch":
         BOX.mkdir(exist_ok=True)
-        fr, ro = daily()
+        fr, ro = pickle.load(open(BOX / "daily.pkl", "rb")) if (BOX / "daily.pkl").exists() else daily()
         pickle.dump((fr, ro), open(BOX / "daily.pkl", "wb"))
         I.fetch(frames=fr, rows=ro)
     else:
