@@ -585,6 +585,22 @@ def track(api_factory=None, sleep=time.sleep, clock=now_ist):
     return 0
 
 
+def watch_reversal(api, now, sleep=time.sleep):
+    """The live price of every open Intraday Reversal stock, for the big-fall warnings."""
+    held = [t["symbol"] for t in notify.reversal_today(OUT, now.date().isoformat())[1]]
+    if api is None or not held or not "10:15" <= now.strftime("%H:%M") < "15:15":
+        return
+    try:
+        uni = D.load_universe()
+        snap = D.snapshot(api, {s: uni[s] for s in held if s in uni}, D.Pacer(base=1.1, sleep=sleep), sleep=sleep)
+        fd = feed_date(snap)
+        if not fd or fd == now.date():
+            tell(now, lambda out, n: notify.falls(out, n, snap))
+        print("reversal watch:", len(snap), "of", len(held))
+    except Exception as e:
+        print("reversal watch failed:", A.scrub(e))
+
+
 def follow(api_factory=None, sleep=time.sleep, clock=now_ist):
     """From the end of the morning scan to the close: every five minutes it settles what is open and lets the Telegram alerts tell what ended.
     At 15:00 a reminder of what is still open; after the close the last prices and the day's summary."""
@@ -610,13 +626,13 @@ def follow(api_factory=None, sleep=time.sleep, clock=now_ist):
             tell(now)
             print("no trades today, nothing to follow")
             return 0
-        if own and (api is None or (now - since).total_seconds() > 3600):        # a fresh session every hour, and after a failed login
+        if (own or notify.reversal_today(OUT, today)[1]) and (api is None or (now - since).total_seconds() > 3600):        # a fresh session every hour, and after a failed login
             try:
                 api, since = (api_factory or A.login)(), now
             except Exception as e:
                 print("login failed:", A.scrub(e))
         final = now.strftime("%H:%M") >= FOLLOW_END
-        if api is not None:
+        if api is not None and own:
             for what, step in (("reclaim", lambda: track(lambda: api, sleep, clock)), ("dawn auction", lambda: dawn_check(api, clock(), sleep)), ("leader dip", lambda: dip_check(api, clock(), sleep))):
                 try:
                     print(what + ":", step())
@@ -640,7 +656,12 @@ def follow(api_factory=None, sleep=time.sleep, clock=now_ist):
         end = now.replace(hour=int(FOLLOW_END[:2]), minute=int(FOLLOW_END[3:]), second=0, microsecond=0)
         if now < end < nxt:
             nxt = end
-        sleep(max(5, (nxt - now).total_seconds()))
+        until = now + dt.timedelta(seconds=max(5, (nxt - now).total_seconds()))
+        watch_reversal(api, clock(), sleep)
+        while (left := (until - clock()).total_seconds()) > 0:                                                 # the reversal stocks are looked at every minute in between
+            sleep(min(left, 60))
+            if left > 60:
+                watch_reversal(api, clock(), sleep)
 
 
 def diag(api_factory=None, sleep=time.sleep):
