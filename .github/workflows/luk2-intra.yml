@@ -1,0 +1,58 @@
+name: Intraday pullback replay 2
+# Run by hand, after the market closes. Waits for the first replay, because both use the same login. Uses Angel One only to read old 5-minute candles.
+on:
+  workflow_dispatch:
+    inputs:
+      bars_run:
+        description: "Run number that already has the candles (empty = download)"
+        default: ""
+concurrency:
+  group: luk-intra
+  cancel-in-progress: false
+permissions:
+  contents: write
+  actions: read
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Never while the market is open
+        run: |
+          H=$(TZ=Asia/Kolkata date +%H%M); D=$(TZ=Asia/Kolkata date +%u)
+          if [ "$D" -le 5 ] && [ "$H" -ge 0830 ] && [ "$H" -lt 1545 ]; then echo "market hours, stopping"; exit 1; fi
+      - name: Get the daily files and the 5-minute candles
+        if: ${{ !inputs.bars_run }}
+        env:
+          ANGEL_API_KEY: ${{ secrets.ANGEL_API_KEY }}
+          ANGEL_CLIENT_CODE: ${{ secrets.ANGEL_CLIENT_CODE }}
+          ANGEL_PIN: ${{ secrets.ANGEL_PIN }}
+          ANGEL_TOTP_SECRET: ${{ secrets.ANGEL_TOTP_SECRET }}
+        run: python -u backend/luk2_intra.py fetch
+      - name: Keep the candles for 5 days
+        if: ${{ !inputs.bars_run }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: luk5b
+          path: luk5b/
+          retention-days: 5
+      - name: Get the candles of an earlier run
+        if: ${{ inputs.bars_run }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download "${{ inputs.bars_run }}" -n luk5b -D luk5b
+      - run: python -u backend/luk2_intra.py replay
+      - name: Save
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/data/luk2_intra.json
+          git diff --cached --quiet && exit 0
+          git commit -m "Intraday pullback replay 2 data"
+          for i in 1 2 3 4 5; do git pull --rebase --autostash && git push && break || sleep 5; done
