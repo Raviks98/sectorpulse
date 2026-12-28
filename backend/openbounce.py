@@ -200,12 +200,13 @@ def prepare(D, day):
     r = lambda v: None if not np.isfinite(v) else float(v)
     A = {k: F[k].iloc[-1] for k in keep}
     close = D["c"].iloc[-1]
-    return dict(date=str(day), after=str(last.date()), facts=keep, close={s: r(close[s]) for s in close.index if liquid.iloc[-1][s] and fresh[s]},
+    before = D["o"].iloc[-1]                                                # the feed shows the last day's opening price until the auction has a new one
+    return dict(date=str(day), after=str(last.date()), facts=keep, open={s: r(before[s]) for s in close.index if liquid.iloc[-1][s] and fresh[s]}, close={s: r(close[s]) for s in close.index if liquid.iloc[-1][s] and fresh[s]},
                 stocks={s: [r(A[k][s]) for k in keep] for s in close.index if ok.iloc[-1][s] and fresh[s]})
 
 
 def good_prep(P, day):
-    return bool(P) and P.get("date") == str(day) and len(P.get("stocks") or {}) >= 200 and len(P.get("close") or {}) >= 400
+    return bool(P) and P.get("date") == str(day) and len(P.get("stocks") or {}) >= 200 and len(P.get("close") or {}) >= 400 and len(P.get("open") or {}) >= 400
 
 
 # the morning, on the PC ---------------------------------------------------------------------------------------------------------------------------
