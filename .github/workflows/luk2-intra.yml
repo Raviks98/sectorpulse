@@ -6,6 +6,9 @@ on:
       bars_run:
         description: "Run number that already has the candles (empty = download)"
         default: ""
+      more:
+        description: "yes = download what that run is still missing"
+        default: ""
 concurrency:
   group: luk-intra
   cancel-in-progress: false
@@ -27,8 +30,13 @@ jobs:
         run: |
           H=$(TZ=Asia/Kolkata date +%H%M); D=$(TZ=Asia/Kolkata date +%u)
           if [ "$D" -le 5 ] && [ "$H" -ge 0830 ] && [ "$H" -lt 1545 ]; then echo "market hours, stopping"; exit 1; fi
+      - name: Get the candles of an earlier run
+        if: ${{ inputs.bars_run }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download "${{ inputs.bars_run }}" -n luk5b -D luk5b
       - name: Get the daily files and the 5-minute candles
-        if: ${{ !inputs.bars_run }}
+        if: ${{ !inputs.bars_run || inputs.more }}
         env:
           ANGEL_API_KEY: ${{ secrets.ANGEL_API_KEY }}
           ANGEL_CLIENT_CODE: ${{ secrets.ANGEL_CLIENT_CODE }}
@@ -36,17 +44,12 @@ jobs:
           ANGEL_TOTP_SECRET: ${{ secrets.ANGEL_TOTP_SECRET }}
         run: python -u backend/luk2_intra.py fetch
       - name: Keep the candles for 5 days
-        if: ${{ !inputs.bars_run }}
+        if: ${{ always() && (!inputs.bars_run || inputs.more) }}
         uses: actions/upload-artifact@v4
         with:
           name: luk5b
           path: luk5b/
           retention-days: 5
-      - name: Get the candles of an earlier run
-        if: ${{ inputs.bars_run }}
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh run download "${{ inputs.bars_run }}" -n luk5b -D luk5b
       - run: python -u backend/luk2_intra.py replay
       - name: Save
         run: |
