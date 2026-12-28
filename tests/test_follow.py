@@ -96,3 +96,13 @@ def test_only_reversal_trades_are_followed_without_a_login(tmp_path, monkeypatch
         over = hm >= "15:24"
         return dict(days=[dict(date=DAY)], today=dict(date=DAY, status="closed" if over else "entered"), open=[] if over else [t], closed=[dict(t, exit=102.0, net_pct=0.018, pnl=360.0)] if over else [])
     assert idle(tmp_path, monkeypatch, published)[0] == [("10:50", "INTRADAY REVERSAL"), ("15:00", "SQUARE-OFF REMINDER"), ("15:10", "SELL NOW · SQUARE-OFF 3:15"), ("15:25", "INTRADAY REVERSAL · EXIT"), ("15:36", "DAY SUMMARY")]
+
+
+def test_a_big_fall_is_told_once_a_step(tmp_path, monkeypatch):
+    monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "x")
+    monkeypatch.setenv("TELEGRAM_CHAT_ID", "1")
+    now, got = dt.datetime(2026, 12, 23, 11, 0, tzinfo=RL.IST), []
+    (tmp_path / "reversal.json").write_text(json.dumps(dict(open=[dict(symbol="R", date=DAY, entry=100.0, qty=200, fall_pct=-5.0)], closed=[], today=dict(date=DAY, status="entered"))))
+    tell = lambda p, lc=50.0: notify.falls(tmp_path, now, dict(R=dict(ltp=p, lc=lc)), lambda m: got.append(m) or True)
+    assert [tell(98.0), tell(96.9), tell(96.0), tell(91.0), tell(94.0), tell(92.5, 92.0)] == [0, 1, 0, 1, 0, 1]
+    assert "-3.1%" in got[0] and "BIG FALL" in got[1] and "Lower circuit" in got[2] and tell(0) == 0
