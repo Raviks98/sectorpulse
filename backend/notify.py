@@ -207,6 +207,31 @@ def exit_items(out, now, path):
 money = lambda v: ("+" if v >= 0 else "-") + f"₹{abs(v):,.0f}"
 
 
+FALLS = (3, 5, 8, 12)      # per cent under the entry; each step is told once a stock
+
+
+def falls(out=OUT, now=None, snap=None, post=send):
+    """Open Intraday Reversal trades that have dropped a lot since the entry, or are close to the price where the exchange stops sellers. A warning only: the rule itself still exits at 15:15."""
+    now = now or dt.datetime.now(IST)
+    if not enabled():
+        return 0
+    path, today, items = out / "telegram_morning.json", now.date().isoformat(), []
+    for t in reversal_today(out, today)[1]:
+        q = (snap or {}).get(t["symbol"]) or {}
+        p, low = float(q.get("ltp") or 0), float(q.get("lc") or 0)
+        if p <= 0:
+            continue
+        down = (1 - p / t["entry"]) * 100
+        keys = [f"fall:{today}:{t['symbol']}:{x}" for x in FALLS if down >= x]
+        near = 0 < low and p <= low * 1.02
+        if near:
+            keys.append(f"fall:{today}:{t['symbol']}:circuit")
+        items.append((keys, card("⚠️", "Reversal · Big fall" if down >= FALLS[0] else "Reversal · Near lower circuit", t["symbol"], None, [
+            f"🔻 Now  {rs(p)}{move(p, t['entry'])}", f"🟢 Entry was  {rs(t['entry'])}", f"💰 Paper result  {money((p / t['entry'] - 1.002) * t['qty'] * t['entry'])}"],
+            [f"⛔ Lower circuit {rs(low)} is close. If it locks there, it may not be possible to sell." if near else "", "The rule has no stop and exits at 15:15."])))
+    return once(path, items, today, post)
+
+
 def reminder(out=OUT, now=None, post=send):
     """15:00: what is still open. Nothing is sent when everything is closed."""
     now = now or dt.datetime.now(IST)
