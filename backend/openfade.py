@@ -116,7 +116,7 @@ def main():
     import panel
     import run
     syms = run.universe("all")
-    R = replay(panel.build(run.fetch(syms[0] if isinstance(syms, tuple) else syms, period="10y")))
+    R = replay(panel.build(B.finished(run.fetch(syms[0] if isinstance(syms, tuple) else syms, period="10y"), dt.datetime.now(run.IST))))
     R["futures"] = futures()
     R["generated"] = dt.datetime.now(run.IST).strftime("%d %b %Y, %H:%M IST")
     run.dump("openfade_replay.json", R)

@@ -302,12 +302,20 @@ def prep_main():
     return 0
 
 
+def finished(F, now):
+    """Leaves out today while the market is open: its last price is not a closing price yet, so a past test must not count it."""
+    if now.hour >= 16:
+        return F
+    day = lambda x: (x.index.tz_convert(None) + dt.timedelta(hours=5, minutes=30) if x.index.tz is not None else x.index).date
+    return {s: x[day(x) < now.date()] for s, x in F.items()}
+
+
 def main():
     import panel
     import run
     syms = run.universe("all")
     F = run.fetch(syms[0] if isinstance(syms, tuple) else syms, period="10y")
-    R = replay(panel.build(F))
+    R = replay(panel.build(finished(F, dt.datetime.now(run.IST))))
     R["generated"] = dt.datetime.now(run.IST).strftime("%d %b %Y, %H:%M IST")
     run.dump("openbounce_replay.json", R)
     print(json.dumps(dict(real={k: v for k, v in R["real"].items() if k not in ("trades", "curve")}, perfect=R["perfect"]), indent=1))
