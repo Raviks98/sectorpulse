@@ -64,4 +64,4 @@ def test_silent_summary_counts_as_done(tmp_path, monkeypatch):
 
 
 def test_the_saved_list():
-    assert N.chosen_file() == {"riders", "agrade", "momentum", "reversal", "dip", "fno"}
+    assert N.chosen_file() == set()                  # the PC sends by My plan; GitHub cannot see the plan
