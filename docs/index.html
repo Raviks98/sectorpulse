@@ -1100,7 +1100,7 @@ const PLPRE={
 A:{short:{amt:80000,places:20,s:["riders"]},pos:{amt:190000,places:20,mom:120000,s:["momentum","calm"]},intra:{amt:30000,s:["pool"]},night:{amt:10000}},
 B:{short:{amt:0,s:[]},pos:{amt:270000,places:20,mom:140000,s:["momentum","calm"]},intra:{amt:30000,s:["pool"]},night:{amt:10000}},
 C:{short:{amt:0,s:[]},pos:{amt:270000,places:20,mom:200000,s:["momentum","calm"]},intra:{amt:30000,s:["pool"]},night:{amt:10000}},
-E:{short:{amt:0,s:[]},pos:{amt:250000,places:20,mom:140000,s:["momentum","calm"]},intra:{amt:40000,s:["pool"]},night:{amt:20000}}};
+E:{short:{amt:0,s:[]},pos:{amt:270000,places:20,mom:140000,s:["momentum","calm"]},intra:{amt:40000,s:["pool"]},night:{amt:0}}};
 let plPick="";
 /* Positional with its own amount for each setup: half of the places each, because Monthly Momentum's record never holds more than 10 stocks */
 function plPart(b){if(b.id!=="pos"||b.mom==null||b.mom===""||b.places<2||!b.s.includes("momentum")||!b.s.includes("calm"))return null;const m=Math.min(+b.mom,b.amt),n=Math.ceil(b.places/2);return{momentum:{amt:m,n},calm:{amt:b.amt-m,n:b.places-n}}}
