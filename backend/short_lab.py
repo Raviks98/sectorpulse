@@ -87,7 +87,7 @@ def names():
 
 
 def small(X):
-    return X.assign(**{k: X[k].astype("float32") for k in X.select_dtypes("float64")})
+    return X.assign(**{k: X[k].astype("float32") for k in X.select_dtypes("float64").columns})
 
 
 def main():
@@ -104,7 +104,9 @@ def main():
     recent = D["elig"].iloc[-500:].any()
     H = run.fetch(list(recent.index[recent]), interval="60m", period="729d", min_len=300)
     R = hours(D, H)
-    small(R).to_parquet(BOX / "hours.parquet", compression="zstd")
+    R = small(R.assign(**{k: R[k].round(2) for k in R.select_dtypes("float").columns}))            # two decimals: GitHub takes files up to 100 MB
+    for n, part in enumerate(np.array_split(np.arange(len(R)), 4)):
+        R.iloc[part].reset_index(drop=True).to_parquet(BOX / f"hours{n}.parquet", compression="zstd")
     print("open", W.shape, "seen", S.shape, "hours", R.shape, R.date.min(), R.date.max(), "stocks", len(H))
 
 
