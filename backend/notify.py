@@ -57,6 +57,11 @@ def indexes():
     return {"NIFTY"}
 
 
+def size(setup):
+    """(rupees for one stock, most stocks) from My plan, or None. The PC version fills this in; on GitHub the plan is not known."""
+    return None
+
+
 def wanted(key, sent=()):
     pick, p = chosen(), key.split(":")
     s = KEYS.get(p[0], (None, None))[0]
@@ -223,7 +228,8 @@ def falls(out=OUT, now=None, snap=None, post=send):
     if not enabled():
         return 0
     path, today, items = out / "telegram_morning.json", now.date().isoformat(), []
-    for t in reversal_today(out, today)[1]:
+    pick = chosen()
+    for t in reversal_today(out, today)[1] if pick is None or "reversal" in pick else []:
         q = (snap or {}).get(t["symbol"]) or {}
         p, low = float(q.get("ltp") or 0), float(q.get("lc") or 0)
         if p <= 0:
@@ -341,6 +347,8 @@ def started(out=OUT, now=None, post=send):
     now = now or dt.datetime.now(IST)
     if not enabled():
         return 0
+    if chosen() == set():                                    # nothing is meant to be sent from here
+        return 0
     today, nxt = now.date().isoformat(), load(out / "dawn.json").get("next") or {}
     on = nxt.get("on") and nxt.get("after", "9") < today
     pick = chosen()
@@ -406,10 +414,11 @@ def riders_items(out, now, path):
     fresh = lambda d: bool(d) and 0 <= (today - dt.date.fromisoformat(d)).days <= 5
     items.append((["riders:hello"], "📈 <b>Results Riders alerts are on</b>\nAfter results: one message in the evening with what to buy or sell at the next open, and one in the morning with the opening prices." + FOOT))
     day, opened = st.get("last_date"), live.get("after") == st.get("last_date")
+    plan = size("riders")
     if fresh(day) and not opened:
         for p in unsent(path, st.get("pending", []), lambda p: f"ridersbuy:{day}:{p['symbol']}"):
             items.append(([f"ridersbuy:{day}:{p['symbol']}"], card("📈", "Results Riders · Buy", p["symbol"], None, [
-                "🟢 Buy at the next open", f"💰 Last close  {rs(p['close'])}", f"🔢 Quantity  about {int(st.get('place', 10000) // p['close'])} shares"])))
+                "🟢 Buy at the next open", f"💰 Last close  {rs(p['close'])}", quantity(plan, st.get("place", 10000), p["close"])])))
         for p in unsent(path, [p for p in st.get("positions", []) if p.get("go")], lambda p: f"riderssell:{day}:{p['symbol']}"):
             items.append(([f"riderssell:{day}:{p['symbol']}"], card("📉", "Results Riders · Sell", p["symbol"], None, [
                 "🔴 Sell at the next open", f"💰 Last close  {rs(p['last'])}{move(p['last'], p['entry'])} since entry", f"🟢 Entry was  {rs(p['entry'])}"])))
@@ -417,12 +426,19 @@ def riders_items(out, now, path):
         d, held = live["date"], {p["symbol"]: p for p in st.get("positions", [])}
         for r in unsent(path, [r for r in live.get("rows", []) if r["kind"] == "buy" and r.get("qty")], lambda r: f"ridersin:{d}:{r['symbol']}"):
             items.append(([f"ridersin:{d}:{r['symbol']}"], card("📈", "Results Riders · Bought", r["symbol"], None, [
-                f"🟢 Bought  {r['qty']} shares at {rs(r['open'])}"])))
+                f"🟢 Bought  {int(plan[0] // r['open']) if plan else r['qty']} shares at {rs(r['open'])}"])))
         for r in unsent(path, [r for r in live.get("rows", []) if r["kind"] == "sell" and r["symbol"] in held], lambda r: f"ridersout:{d}:{r['symbol']}"):
             e = held[r["symbol"]]["entry"]
             items.append(([f"ridersout:{d}:{r['symbol']}"], card("📉", "Results Riders · Sold", r["symbol"], None, [
                 f"🔴 Sold  {rs(r['open'])}{move(r['open'], e)}", f"🟢 Entry was  {rs(e)}"], ["Result is before costs"])))
     return items
+
+
+def quantity(plan, usual, price):
+    if not plan:
+        return f"🔢 Quantity  about {int(usual // price)} shares"
+    n = int(plan[0] // price)
+    return f"🔢 Quantity  about {n} shares (your plan: ₹{plan[0]:,.0f} a stock)" if n else f"⚠️ One share costs more than your plan's ₹{plan[0]:,.0f} a stock: skip it"
 
 
 def monthly_items(out, now, path, name="monthly", title="Monthly Momentum"):
@@ -436,7 +452,10 @@ def monthly_items(out, now, path, name="monthly", title="Monthly Momentum"):
     if key in set((load(path) or {}).get("sent", [])):
         return []
     L = ["🔴 Sell at the next open"] + [f"{p['symbol']}  {rs(p['last'])}{move(p['last'], p['entry'])}" for p in sell] if sell else []
-    L += ["🟢 Buy at the next open"] + [f"{p['symbol']}  about {int(st['place'] // p['close'])} shares, last close {rs(p['close'])}" for p in buy] if buy else []
+    plan = size("momentum" if name == "monthly" else name)
+    per = plan[0] if plan else st.get("place", 0)
+    head = ["🟢 Buy at the next open"] + ([f"Your plan: at most {plan[1]} stocks of ₹{per:,.0f} each, from the top of this list"] if plan else [])
+    L += head + [f"{p['symbol']}  " + (f"about {int(per // p['close'])} shares" if per >= p["close"] else "costs too much for your plan, skip") + f", last close {rs(p['close'])}" for p in buy] if buy else []
     m = card("📅", f"{title} · Changes for the month", f"{len(sell)} out, {len(buy)} in", None, L or ["Weak market: nothing is bought or sold this month" if st.get("weak") else "No change this month"])
     m.chart = None                                           # the line under the title is a count, not a stock
     return [([key], m)]
