@@ -44,7 +44,14 @@ def test_everything_without_a_list(tmp_path, monkeypatch):
     assert all(x in all_ for x in ("DAWNS", "RECL", "WEEK", "DIPS", "REVS", "AGR"))
 
 
-def test_night_call_is_nifty_only(monkeypatch):
+def test_night_call_follows_the_ticked_indices(monkeypatch):
+    monkeypatch.setattr(N, "chosen", lambda: {"fno"})
+    monkeypatch.setattr(N, "indexes", lambda: {"SENSEX", "BANKNIFTY"})
+    assert N.wanted("night:2026-12-28:SENSEX") and N.wanted("nightdue:2026-12-28:BANKNIFTY") and not N.wanted("night:2026-12-28:NIFTY")
+    assert N.wanted("nightdue:2026-12-28:NIFTY", {"night:2026-12-28:NIFTY": "x"}) and not N.wanted("nightdue:2026-12-28:NIFTY", {"night:2026-12-24:NIFTY": "x"})
+
+
+def test_night_call_is_nifty_only_without_a_plan(monkeypatch):
     monkeypatch.setattr(N, "chosen", lambda: {"fno"})
     assert N.wanted("night:2026-12-28:NIFTY") and not N.wanted("night:2026-12-28:SENSEX") and not N.wanted("nightout:2026-12-28:BANKNIFTY")
 
