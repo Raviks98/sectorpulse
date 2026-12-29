@@ -1,0 +1,31 @@
+name: Indicator lab
+# Research, by hand only. Collects NSE's daily files since 2010 and puts them as tables on the branch indicator-lab (never on main). No order, no login.
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: indicator-lab
+  cancel-in-progress: false
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 170
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt pyarrow "scikit-learn>=1.5,<2"
+      - run: python -u backend/indicator_lab.py
+      - name: Put the tables on the branch indicator-lab
+        run: |
+          ls -la indicator_out
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan indicator-lab
+          git rm -rfq --cached .
+          git add indicator_out
+          git commit -qm "Indicator lab tables"
+          git push -f origin indicator-lab
