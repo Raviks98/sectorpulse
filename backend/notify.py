@@ -52,10 +52,17 @@ def chosen():
         return None
 
 
-def wanted(key):
+def indexes():
+    """The indices whose Night Call sends messages. The PC version puts the ones ticked in My plan here."""
+    return {"NIFTY"}
+
+
+def wanted(key, sent=()):
     pick, p = chosen(), key.split(":")
     s = KEYS.get(p[0], (None, None))[0]
-    if s == "fno" and p[0] in ("night", "nightdue", "nightout") and pick is not None and p[-1] != "NIFTY":       # the plan holds one NIFTY lot
+    if p[0] in ("nightdue", "nightout") and "night:" + ":".join(p[1:]) in sent:                 # a buy message went out, so its exit is always told, also after the plan was changed
+        return True
+    if s == "fno" and p[0] in ("night", "nightdue", "nightout") and pick is not None and p[-1] not in indexes():
         return False
     return pick is None or s is None or s in pick
 
@@ -109,7 +116,7 @@ def once(path, items, today, post):
     """items: [(keys, text)]. Sends each text that has a new key and remembers its keys when it went through. Returns how many were sent."""
     sent, n, bad = load(path).get("sent", {}), 0, 0
     for keys, text in items:
-        if not keys or all(k in sent for k in keys) or not wanted(keys[0]):
+        if not keys or all(k in sent for k in keys) or not wanted(keys[0], sent):
             continue
         side, chart = KEYS.get(keys[0].split(":")[0], (None, None))[1], getattr(text, "chart", None)
         text = Msg(text)
