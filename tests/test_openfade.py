@@ -57,3 +57,4 @@ def test_replay_finds_nothing_in_noise_and_something_when_it_is_there():
     assert a["real"]["summary"]["trades"] and a["real"]["summary"]["avg_pct"] > .2 and 0 < a["real"]["filled_pct"] < 100
     assert not b["real"]["summary"].get("trades") or b["real"]["summary"]["avg_pct"] < .3
     assert "trades" not in a["worse"]
+    assert {t["how"] for t in a["real"]["trades"]} <= {"stop", "circuit", "close"}

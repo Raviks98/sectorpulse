@@ -75,3 +75,4 @@ def test_realistic_replay():
     R = B.replay(panel.build(frames(bounce=.6)))
     assert 0 < R["real"]["filled_pct"] < 100 and R["real"]["summary"]["trades"] and R["real"]["trades"][0]["date"] >= R["real"]["trades"][-1]["date"]
     assert R["real"]["lowest"] <= R["real"]["summary"]["total_pnl"] <= R["real"]["highest"]
+    assert {t["how"] for t in R["real"]["trades"]} <= {"stop", "circuit", "close"}
