@@ -76,3 +76,11 @@ def test_realistic_replay():
     assert 0 < R["real"]["filled_pct"] < 100 and R["real"]["summary"]["trades"] and R["real"]["trades"][0]["date"] >= R["real"]["trades"][-1]["date"]
     assert R["real"]["lowest"] <= R["real"]["summary"]["total_pnl"] <= R["real"]["highest"]
     assert {t["how"] for t in R["real"]["trades"]} <= {"stop", "circuit", "close"}
+
+
+def test_an_unfinished_day_is_left_out_of_the_past_test():
+    import datetime as dt
+    ix = pd.DatetimeIndex(["2026-12-28", "2026-12-29"])
+    for f in (pd.DataFrame(dict(close=[1.0, 2.0]), index=ix), pd.DataFrame(dict(close=[1.0, 2.0]), index=ix.tz_localize("Asia/Kolkata"))):
+        assert len(B.finished(dict(A=f), dt.datetime(2026, 12, 29, 15, 0))["A"]) == 1
+        assert len(B.finished(dict(A=f), dt.datetime(2026, 12, 29, 16, 5))["A"]) == 2
