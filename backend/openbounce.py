@@ -159,6 +159,11 @@ def summary(T):
                 max_dd=round(float((e - e.cummax().clip(lower=0)).min())), worst_day=round(float(d.min())), without_best_10_days=round(float(d.sum() - d.nlargest(10).sum())), locked=int(T.locked.sum()))
 
 
+def ended(x, stop):
+    """How a trade of the past test ended. Daily prices do not tell at what minute a stop was reached."""
+    return "stop" if abs(x.result + stop * x.range + .1 + COST) < 1e-6 else "circuit" if x.locked else "close"
+
+
 def typical(S):
     """The average of the same summary over the draws."""
     S = [x for x in S if x.get("trades")]
@@ -176,7 +181,7 @@ def replay(D):
     real = dict(summary=typical(total), lowest=min(x.get("total_pnl", 0) for x in total), highest=max(x.get("total_pnl", 0) for x in total), filled_pct=round(float(np.mean([r.filled.mean() for r in R]) * 100), 1),
                 by_year=[dict(year=int(y), **typical([summary(part(f, y)) for f in F])) for y in years], costs=[dict(cost_pct=k, **typical([summary(f.assign(result=f.result + COST - k)) for f in F])) for k in (.3, .4)],
                 recent=typical([summary(f[f.date.dt.year >= years[-1] - 1]) for f in F]), curve=[[str(d.date()), round(v)] for d, v in (F[mid].groupby("date").result.sum() * PER / 100).cumsum().items()],
-                trades=[dict(date=str(x.date.date()), symbol=x.symbol, score=round(x.score, 2), gap=round(x.gap, 2), entry=round(x.entry, 2), pct=round(x.result, 2)) for x in F[mid].iloc[::-1].itertuples()])
+                trades=[dict(date=str(x.date.date()), symbol=x.symbol, score=round(x.score, 2), gap=round(x.gap, 2), entry=round(x.entry, 2), pct=round(x.result, 2), how=ended(x, STOP)) for x in F[mid].iloc[::-1].itertuples()])
     return dict(rule=RULE, start=str(T.date.min().date()), end=str(T.date.max().date()), real=real, perfect=dict(summary=summary(T), by_year=[dict(year=int(y), **summary(part(T, y))) for y in years]))
 
 

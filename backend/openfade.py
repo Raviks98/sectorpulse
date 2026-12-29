@@ -97,7 +97,7 @@ def replay(D):
         if sd == SDS[0]:
             m = F[mid]
             out[sd].update(curve=[[str(d.date()), round(v)] for d, v in (m.groupby("date").result.sum() * PER / 100).cumsum().items()],
-                           trades=[dict(date=str(x.date.date()), symbol=x.symbol, score=round(x.score, 2), gap=round(x.gap, 2), entry=round(x.entry, 2), pct=round(x.result, 2), stuck=bool(x.locked)) for x in m.iloc[::-1].itertuples()])
+                           trades=[dict(date=str(x.date.date()), symbol=x.symbol, score=round(x.score, 2), gap=round(x.gap, 2), entry=round(x.entry, 2), pct=round(x.result, 2), stuck=bool(x.locked), how=B.ended(x, STOP)) for x in m.iloc[::-1].itertuples()])
             out["span"] = (str(m.date.min().date()), str(m.date.max().date()))
     return dict(rule=RULE, start=out["span"][0], end=out["span"][1], real=out[SDS[0]], worse=out[SDS[1]])
 
