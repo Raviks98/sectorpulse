@@ -38,7 +38,7 @@ class Msg(str):
 KEYS = dict(expected=("dawn", None), dawn=("dawn", "BUY"), dawnlock=("dawn", None), dawnout=("dawn", "SELL"), dip=("dip", "BUY"), diplock=("dip", None), dipout=("dip", "SELL"),
             reclaim=("reclaim", "BUY"), reclaimout=("reclaim", "SELL"), rev=("reversal", "BUY"), revlock=("reversal", None), revoff=("reversal", None), revout=("reversal", "SELL"),
             agrade=("agrade", "BUY"), agradeout=("agrade", "SELL"), weekly=("weekly", "BUY"), wsell=("weekly", "SELL"), wsold=("weekly", None),
-            ridersbuy=("riders", "BUY"), riderssell=("riders", "SELL"), ridersin=("riders", None), ridersout=("riders", None), riders=("riders", None), monthly=("momentum", "BUY"),
+            ridersbuy=("riders", "BUY"), riderssell=("riders", "SELL"), ridersin=("riders", None), ridersout=("riders", None), riders=("riders", None), monthly=("momentum", "BUY"), calm=("calm", "BUY"),
             night=("fno", "BUY"), nightdue=("fno", "SELL"), nightout=("fno", None), nightno=("fno", None), nightbad=("fno", None), reminder=(None, "SELL"), squareoff=(None, "SELL"))
 SETUPS = {"Dawn Auction": "dawn", "9:30 Leader Dip": "dip", "9:15 Reclaim": "reclaim", "Intraday Reversal": "reversal"}
 
@@ -425,27 +425,31 @@ def riders_items(out, now, path):
     return items
 
 
-def monthly_items(out, now, path):
+def monthly_items(out, now, path, name="monthly", title="Monthly Momentum"):
     """After a month-end check: one message with the month's changes."""
-    st = load(out / "monthly.json")
+    st = load(out / f"{name}.json")
     day = st.get("last_date") if st else None
     if not day or st.get("picked") != day or not 0 <= (now.date() - dt.date.fromisoformat(day)).days <= 5:
         return []
     buy, sell = st.get("pending", [])[:st.get("free", 0)], [p for p in st.get("positions", []) if p.get("go")]
-    key = f"monthly:{day}"
+    key = f"{name}:{day}"
     if key in set((load(path) or {}).get("sent", [])):
         return []
     L = ["🔴 Sell at the next open"] + [f"{p['symbol']}  {rs(p['last'])}{move(p['last'], p['entry'])}" for p in sell] if sell else []
     L += ["🟢 Buy at the next open"] + [f"{p['symbol']}  about {int(st['place'] // p['close'])} shares, last close {rs(p['close'])}" for p in buy] if buy else []
-    m = card("📅", "Monthly Momentum · Changes for the month", f"{len(sell)} out, {len(buy)} in", None, L or ["No change this month"])
+    m = card("📅", f"{title} · Changes for the month", f"{len(sell)} out, {len(buy)} in", None, L or ["Weak market: nothing is bought or sold this month" if st.get("weak") else "No change this month"])
     m.chart = None                                           # the line under the title is a count, not a stock
     return [([key], m)]
+
+
+def calm_items(out, now, path):
+    return monthly_items(out, now, path, "calm", "Calm Trend")
 
 
 def riders(out=OUT, now=None, post=send):
     now = now or dt.datetime.now(IST)
     path = out / "telegram_riders.json"
-    return once(path, riders_items(out, now, path) + monthly_items(out, now, path), now.date().isoformat(), post) if enabled() else 0
+    return once(path, riders_items(out, now, path) + monthly_items(out, now, path) + calm_items(out, now, path), now.date().isoformat(), post) if enabled() else 0
 
 
 def samples():

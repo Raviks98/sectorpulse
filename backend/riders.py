@@ -32,7 +32,7 @@ IST = dt.timezone(dt.timedelta(hours=5, minutes=30))
 VER, CAP, SLOTS, COST, FEE = 1, 200000, 20, 0.004, 15.34
 JUMP, DELIV, NEAR, MIN_CR = 4.0, 2.0, 0.97, 10.0
 RULE = dict(capital=CAP, slots=SLOTS, cost_pct=COST * 100, fee=FEE, jump=JUMP, deliv=DELIV, near_pct=round((1 - NEAR) * 100), min_cr=MIN_CR)
-SESSIONS = 300                    # sessions downloaded for the live run: the 250-day high needs 250
+SESSIONS = 330                    # sessions downloaded for the live run: the 250-day high needs 250
 A = "https://nsearchives.nseindia.com/"
 N = "https://www.nseindia.com/"
 UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36", "Accept": "*/*", "Accept-Language": "en-US,en;q=0.9"}
@@ -415,8 +415,8 @@ def main(now=None):
     today = now.date() if now.hour >= 17 else now.date() - dt.timedelta(days=1)     # the file of a session comes out in the evening
     while today.weekday() > 4:
         today -= dt.timedelta(days=1)
-    mo = load(OUT / "monthly.json")
-    if st and st.get("ver") == VER and st["last_date"] >= today.isoformat() and mo and mo["last_date"] >= st["last_date"]:
+    mo, ca = load(OUT / "monthly.json"), load(OUT / "calm.json")
+    if st and st.get("ver") == VER and st["last_date"] >= today.isoformat() and mo and mo["last_date"] >= st["last_date"] and (not ca or ca["last_date"] >= st["last_date"]):
         print("results riders: already has", st["last_date"])
         return 0
     if st and mo and day_file(today) is None and pd.bdate_range(st["last_date"], today).size <= 2:
@@ -434,6 +434,11 @@ def main(now=None):
         monthly.evening(W, now)
     except Exception as ex:                                           # the next evening run tries again
         print("monthly momentum skipped:", repr(ex))
+    try:
+        import calm
+        calm.evening(W, now)
+    except Exception as ex:
+        print("calm trend skipped:", repr(ex))
     return 0
 
 
