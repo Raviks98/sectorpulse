@@ -1097,7 +1097,7 @@ const NCX={NIFTY:"NIFTY",SENSEX:"SENSEX",BANKNIFTY:"BANK NIFTY",MIDCPNIFTY:"MIDC
    s = the setups that get ticked (names in PLSET). An amount of 0 has nothing ticked.
    mom = the part of the Positional amount for Monthly Momentum; Calm Trend gets the rest. "" = one shared amount. */
 const PLPRE={
-A:{short:{amt:80000,s:["riders"]},pos:{amt:190000,places:20,mom:120000,s:["momentum","calm"]},intra:{amt:30000,s:["pool"]},night:{amt:10000}},
+A:{short:{amt:80000,places:20,s:["riders"]},pos:{amt:190000,places:20,mom:120000,s:["momentum","calm"]},intra:{amt:30000,s:["pool"]},night:{amt:10000}},
 B:{short:{amt:0,s:[]},pos:{amt:270000,places:20,mom:140000,s:["momentum","calm"]},intra:{amt:30000,s:["pool"]},night:{amt:10000}},
 C:{short:{amt:0,s:[]},pos:{amt:270000,places:20,mom:200000,s:["momentum","calm"]},intra:{amt:30000,s:["pool"]},night:{amt:10000}}};
 let plPick="";
