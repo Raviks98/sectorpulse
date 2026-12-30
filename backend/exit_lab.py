@@ -33,24 +33,57 @@ def patient(f, *a):
     raise err
 
 
-def delivery(d):
+def mto(d):
     """Delivered shares of one session from the MTO file, or None."""
     b = R.grab(R.A + f"archives/equities/mto/MTO_{d:%d%m%Y}.DAT")
     if not b:
         return None
     rows = [p for p in (ln.split(",") for ln in b.decode("latin1").splitlines()) if len(p) >= 7 and p[0] == "20" and p[3].strip() in R.KEEP]
-    return pd.DataFrame(dict(d=pd.Timestamp(d), sym=[p[2].strip() for p in rows], ser=[p[3].strip() for p in rows], mto=[float(p[5]) for p in rows]))
+    return pd.DataFrame(dict(d=pd.Timestamp(d), sym=[p[2].strip() for p in rows], ser=[p[3].strip() for p in rows], dq=[float(p[5]) for p in rows])) if rows else None
+
+
+def delivery(d):
+    """The full daily file first (the live job uses it), else the MTO file. None when neither can be had."""
+    time.sleep(.35)
+    for get in (R.day_file, mto):
+        try:
+            v = get(d)
+        except Exception as e:
+            print("delivery", d, get.__name__, e, flush=True)
+            continue
+        if v is not None:
+            return v[["d", "sym", "ser", "dq"]]
+    return None
+
+
+def since_delivery(have, days):
+    """First date Riders can start from: every year from there on has delivery for 9 sessions in 10. None if the latest year lacks it."""
+    start = None
+    for y in sorted({d.year for d in days}, reverse=True):
+        got, all_ = sum(d.year == y for d in have), sum(d.year == y for d in days)
+        print("delivery", y, got, "of", all_, "sessions", flush=True)
+        if got < .9 * all_:
+            break
+        start = y
+    if start is None:
+        return None
+    first = [d for d in days if d.year >= start]
+    return str(max(dt.date(2018, 1, 1), first[min(40, len(first) - 1)]))
 
 
 def download(last):
     days = [d.date() for d in pd.bdate_range(dt.date(2009, 12, 1), last)]
     with cf.ThreadPoolExecutor(3) as ex:
+        got = [v for v in ex.map(delivery, [d for d in days if d.year >= 2017]) if v is not None]
+        dv = pd.concat(got, ignore_index=True) if got else pd.DataFrame(columns=["d", "sym", "ser", "dq"])
+        print("delivery files:", dv.d.nunique(), flush=True)
         x = pd.concat([v for v in ex.map(lambda d: patient(M.bhav, d), days) if v is not None], ignore_index=True)
         print("price files:", x.d.nunique(), flush=True)
-        dv = pd.concat([v for v in ex.map(lambda d: patient(delivery, d), [d for d in days if d.year >= 2017]) if v is not None], ignore_index=True)
-    print("delivery files:", dv.d.nunique(), flush=True)
-    x = x.merge(dv.drop_duplicates(["d", "sym", "ser"]), on=["d", "sym", "ser"], how="left")
-    x["dq"] = x.pop("mto")
+    traded = [d.date() for d in sorted(x.d.unique()) if pd.Timestamp(d).year >= 2017]
+    since = since_delivery({pd.Timestamp(d).date() for d in dv.d.unique()}, traded)
+    dv["d"] = pd.to_datetime(dv.d)
+    x = x.drop(columns="dq").merge(dv.drop_duplicates(["d", "sym", "ser"]), on=["d", "sym", "ser"], how="left")
+    x["dq"] = x.dq.astype(float)
     acts, a = [], days[0]
     while a <= last:
         acts += patient(R.api, "corporates-corporateActions?index=equities", "corporate-filings-actions", a, min(a + dt.timedelta(days=29), last))
@@ -63,7 +96,7 @@ def download(last):
     ren = R.renames((R.grab(R.A + "content/equities/symbolchange.csv") or b"").decode("latin1"))
     funds = set(x.sym[x["isin"].str.startswith("INF")])
     W = R.table(x.drop(columns="isin"), acts, ren)
-    return W, funds | {ren.get(s, s) for s in funds}, meet, ren
+    return W, funds | {ren.get(s, s) for s in funds}, meet, ren, since
 
 
 def halve(st, W, t):
@@ -116,6 +149,8 @@ def merge(closed):
 
 
 def brief(C, E):
+    if not E:
+        return dict(trades=0, win_rate=None, avg_pct=None, pf_pct=None, avg_days=None, per_year_pct=None, max_dd_pct=None)
     s, k = R.stats(C), R.curve(E)
     return dict(trades=s["trades"], win_rate=s["win_rate"], avg_pct=s["avg_pct"], pf_pct=s["pf_pct"], avg_days=s["avg_days"], per_year_pct=k["per_year_pct"], max_dd_pct=k["max_dd_pct"])
 
@@ -142,11 +177,14 @@ def one(W, st, t0, step, split, v, ma20):
     return res
 
 
-def lab(W, funds, meet, ren):
+def lab(W, funds, meet, ren, riders_since="2018-01-01"):
     ix, ma20 = W["c"].index, W["cf"].rolling(20, min_periods=15).mean()
     sig = R.signals(R.events(W, R.meetings(meet, ren, W)))
     res = {}
-    for key, since, split in (("riders", "2018-01-01", "2023-01-01"), ("monthly", "2011-01-03", "2019-01-01"), ("calm", "2011-01-03", "2019-01-01")):
+    for key, since, split in (("riders", riders_since, "2023-01-01"), ("monthly", "2011-01-03", "2019-01-01"), ("calm", "2011-01-03", "2019-01-01")):
+        if since is None:
+            print("riders skipped: no delivery data", flush=True)
+            continue
         t0 = int(ix.searchsorted(pd.Timestamp(since)))
         res[key] = []
         for v in VARIANTS:
@@ -166,8 +204,8 @@ def lab(W, funds, meet, ren):
 
 def main():
     now = dt.datetime.now(R.IST)
-    W, funds, meet, ren = download(now.date() - dt.timedelta(days=0 if now.hour >= 20 else 1))
-    res = dict(generated=now.strftime("%d %b %Y, %H:%M IST"), results=lab(W, funds, meet, ren))
+    W, funds, meet, ren, since = download(now.date() - dt.timedelta(days=0 if now.hour >= 20 else 1))
+    res = dict(generated=now.strftime("%d %b %Y, %H:%M IST"), riders_since=since, results=lab(W, funds, meet, ren, since))
     (OUT / "exit_lab.json").write_text(json.dumps(res, separators=(",", ":"), default=float))
 
 
