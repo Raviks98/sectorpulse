@@ -26,6 +26,9 @@ jobs:
           cache: pip
       - run: pip install -r requirements.txt
       - run: python backend/riders.py
+      - name: Close due replay trades
+        continue-on-error: true
+        run: python backend/replay_update.py
       - name: Telegram alerts
         continue-on-error: true
         env:
@@ -37,6 +40,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add docs/data/riders.json
+          git add docs/data/riders_replay.json docs/data/monthly_replay.json docs/data/calm_replay.json
           [ -f docs/data/monthly.json ] && git add docs/data/monthly.json
           [ -f docs/data/calm.json ] && git add docs/data/calm.json
           [ -f docs/data/telegram_riders.json ] && git add docs/data/telegram_riders.json
