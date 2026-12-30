@@ -260,6 +260,22 @@ def read(name):
         return None
 
 
+def can_train():
+    try:
+        import sklearn  # noqa: F401
+        return True
+    except ImportError:
+        return False
+
+
+def short(D, last):
+    """The last day is missing, or Yahoo has it for clearly fewer stocks than the day before."""
+    c = D["c"]
+    if c.index[-1].date() != last:
+        return True
+    return len(c) > 1 and c.iloc[-1].notna().sum() < .95 * c.iloc[-2].notna().sum()
+
+
 def prep_main():
     import market_day
     import panel
@@ -273,11 +289,20 @@ def prep_main():
         print("too late for", day)
         return 0
     new = not model or model.get("facts") != list(FACTS) or (last - dt.date.fromisoformat(model["trained_to"])).days > MODEL_DAYS
+    if new and model and model.get("facts") == list(FACTS) and not can_train():
+        new = False                                  # the PC cannot make a model: the one from GitHub is kept
     if good_prep(read("openbounce_prep.json"), day) and not new:
         print("already prepared for", day)
         return 0
     syms = run.universe("all")
-    D = panel.build(run.fetch(syms[0] if isinstance(syms, tuple) else syms, period="10y" if new else "2y"))
+    F = run.fetch(syms[0] if isinstance(syms, tuple) else syms, period="10y" if new else "2y")
+    D = panel.build(F)
+    if short(D, last):
+        import bhav
+        F, added = bhav.add(F, last)
+        if added:
+            print("Yahoo had not got", ", ".join(map(str, added)), "- taken from NSE's own file", flush=True)
+            D = panel.build(F)
     if D["c"].index[-1].date() != last:
         print("the prices end on", D["c"].index[-1].date(), "and not on", last, "- a later run tries again")
         return 1
