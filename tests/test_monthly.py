@@ -76,7 +76,7 @@ def test_telegram_message_once_a_month(tmp_path):
     st = dict(last_date="2026-12-31", picked="2026-12-31", place=8000, free=1, pending=[dict(symbol="AAA", close=400.), dict(symbol="SPARE", close=10.)], positions=[dict(symbol="BBB", go=True, last=90., entry=100.)])
     (tmp_path / "monthly.json").write_text(json.dumps(st))
     items = notify.monthly_items(tmp_path, now, tmp_path / "t.json")
-    assert len(items) == 1 and "AAA" in items[0][1] and "BBB" in items[0][1] and "SPARE" not in items[0][1]
+    assert len(items) == 1 and "1 out, 1 in" in items[0][1] and "AAA" in items[0][1] and "BBB" in items[0][1] and "take the next: SPARE" in items[0][1]
     (tmp_path / "t.json").write_text(json.dumps(dict(sent={"monthly:2026-12-31": "2026-12-31"})))
     assert not notify.monthly_items(tmp_path, now, tmp_path / "t.json")
     st["picked"] = "2026-11-30"
@@ -92,3 +92,26 @@ def test_first_buys_on_1_january():
     st = M.advance(M.blank("2026-12-24"), W, set(), now)
     assert st["last_date"] == "2026-12-31" and st["picked"] == "2026-12-31" and st["free"] == 10 and len(st["pending"]) >= 10 and not st["positions"]
     assert st["next_check"] == "2027-01-29"
+
+
+def test_a_new_record_starts_at_the_first_check_even_when_the_job_is_late():
+    a = world(); a["d"] = a.d + pd.offsets.BDay(8)                     # the files go on to 5 January 2027
+    W = R.table(a, [], {})
+    st = M.advance(None, W, set(), dt.datetime(2027, 1, 5, 20, tzinfo=M.IST))
+    assert st["ver"] == 2 and st["started"] == "2026-12-31" and len(st["positions"]) == 10 and {p["entry_date"] for p in st["positions"]} == {"2027-01-01"} and st["last_date"] == str(W["c"].index[-1].date())
+
+
+def test_a_stock_dearer_than_one_place_is_passed_over(tmp_path):
+    import json, notify
+    st = dict(last_date="2026-12-31", picked="2026-12-31", place=14000, free=1, pending=[dict(symbol="DEAR", close=20000.), dict(symbol="AAA", close=400.)], positions=[])
+    (tmp_path / "monthly.json").write_text(json.dumps(st))
+    m = notify.monthly_items(tmp_path, dt.datetime(2026, 12, 31, 20, tzinfo=M.IST), tmp_path / "t.json")[0][1]
+    assert "AAA  about 35 shares" in m and "DEAR" not in m
+
+
+def test_the_records_have_the_money_of_the_plan():
+    import json, calm
+    b = {x["id"]: x for x in json.loads((pathlib.Path(__file__).resolve().parents[1] / "config" / "plan.json").read_text())["b"]}
+    assert b["pos"]["mom"] == M.CAP and b["pos"]["amt"] - b["pos"]["mom"] == calm.B.CAP and b["pos"]["places"] == M.SLOTS + calm.B.SLOTS
+    import pool
+    assert b["intra"]["amt"] == pool.OWN and b["intra"]["lev"] == pool.LEV and [s for x in b.values() for s in x["s"]] == ["momentum", "calm", "pool"]

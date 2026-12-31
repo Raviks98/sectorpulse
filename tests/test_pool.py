@@ -16,21 +16,32 @@ def res(b, f, market=.3):
 
 
 def test_the_money_is_shared_but_never_too_much_in_one_stock():
-    L = P.share(res(2, 1), 150000)
+    L = P.share(res(3, 1, market=0), 150000)
     assert len(L) == 3 and {r["per"] for r in L} == {P.CAP} and all(r["qty"] * r["limit"] <= P.CAP for r in L)
-    L = P.share(res(9, 6), 150000)
+    L = P.share(res(14, 6, market=-.1), 150000)
     assert len(L) == P.MAX and sum(r["per"] for r in L) <= 150000 and [abs(r["score"]) for r in L] == sorted((abs(r["score"]) for r in L), reverse=True)
-    assert {r["per"] for r in P.share(res(5, 5), 50000)} == {5000}
+    assert {r["per"] for r in P.share(res(10, 5, market=-.1), 50000)} == {5000}
     assert not P.share(res(0, 0), 150000) and not P.share(dict(ok=False, rows=[]), 150000)
 
 
-def test_no_sells_when_the_market_opens_lower():
-    assert {r["side"] for r in P.share(res(2, 3, market=-.2), 150000)} == {"buy"}
+def test_buys_only_when_the_market_is_not_higher_and_sells_only_when_it_is():
+    for m, side in ((-.2, "buy"), (0.0, "buy"), (.01, "sell"), (.6, "sell")):
+        assert {r["side"] for r in P.share(res(2, 3, market=m), 150000)} == {side}
+
+
+def test_a_stock_that_jumps_more_than_seven_percent_is_not_sold_and_the_next_takes_its_place():
+    R = res(0, 14)
+    top = sorted(R["rows"], key=lambda r: r["score"])[0]
+    top["gap"] = 7.01
+    L = P.share(R, 200000)
+    assert len(L) == 10 and top["symbol"] not in {r["symbol"] for r in L}
+    top["gap"] = 7.0
+    assert P.share(R, 200000)[0]["symbol"] == top["symbol"]
 
 
 def test_fills_and_results_of_both_sides():
-    L = P.share(res(1, 1), 150000)
-    b, f = [r for r in L if r["side"] == "buy"][0], [r for r in L if r["side"] == "sell"][0]
+    b, f = P.share(res(1, 1, market=-.1), 150000)[0], P.share(res(1, 1), 150000)[0]
+    assert (b["side"], f["side"]) == ("buy", "sell")
     T = {t["side"]: t for t in P.fills([b, f], {b["symbol"]: 100.0, f["symbol"]: 100.0})}
     assert T["buy"]["state"] == T["sell"]["state"] == "open" and T["buy"]["stop"] < 100 < T["sell"]["stop"] and T["buy"]["qty"] == b["qty"]
     assert abs(P.net(T["buy"], 102) - 1.8) < 1e-9 and abs(P.net(T["sell"], 98) - 1.8) < 1e-9
