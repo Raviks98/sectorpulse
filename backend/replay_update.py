@@ -13,7 +13,7 @@ import monthly as M
 import riders as R
 
 OUT = R.OUT
-SETS = (("riders", 20), ("monthly", 10), ("calm", 20))
+SETS = (("riders", 20), ("monthly", 10), ("calm", 10))
 
 
 def roll(res, W, kind, slots, funds):

@@ -5,7 +5,7 @@ On the last session of a month:
   each gets two marks: its rise from 126 to 5 sessions ago over its usual daily move, and its rise from 250 to 21 sessions ago over its usual daily move,
   the two marks are ranked and the ranks are added.
 A held stock is sold when it is no longer among the first 60. Free places go to the best stocks that are not held. All at the next open.
-The account starts with 80,000 rupees, the same as the Positional bucket of My plan. Ten equal places, whole shares, 0.4% costs a round trip and the fixed 15.34 rupees for each delivery sale. No stop. Taxes are not included.
+The account starts with 1,40,000 rupees, its part of the plan (config/plan.json). Ten equal places, whole shares, 0.4% costs a round trip and the fixed 15.34 rupees for each delivery sale. No stop. Taxes are not included.
 A stock whose single share costs more than a place, or that is locked at the upper circuit, is skipped and the next one is taken.
 
   evening(...)                       called by riders.py after its own work, with the same official NSE files
@@ -26,7 +26,8 @@ import market_day
 import riders as R
 
 OUT, IST = R.OUT, R.IST
-VER, CAP, SLOTS, BUFFER, LIST, COST, FEE = 1, 80000, 10, 60, 500, .004, 15.34
+VER, CAP, SLOTS, BUFFER, LIST, COST, FEE = 2, 140000, 10, 60, 500, .004, 15.34
+START = "2026-12-31"                                                # a new record makes its first choice at the close of this session
 RULE = dict(capital=CAP, slots=SLOTS, cost_pct=COST * 100, fee=FEE)
 FUND = re.compile(r"BEES|ETF|LIQUID|NIFTY|SENSEX|GILT|GSEC|^GOLD(1|CASE|BETA|AXIS|ADD|360)?$|SILVER|HDFCGOLD|TATAGOLD|SBIGOLD|CASE$")
 
@@ -158,15 +159,17 @@ def fund_names(today):
 def advance(st, W, funds, now):
     ix = W["c"].index
     if not st or st.get("ver") != VER:
-        st = blank(str(ix[-1].date()))
-        if month_end(ix, len(ix) - 1):
-            decide(st, W, len(ix) - 1, funds)
+        a = pd.Timestamp(START)
+        t0 = int(ix.searchsorted(a)) if ix[0] <= a <= ix[-1] else len(ix) - 1
+        st = dict(blank(str(ix[t0].date())), first=True)               # first: nothing was chosen yet
+        if month_end(ix, t0):
+            decide(st, W, t0, funds)
     else:
         R.rescale(st, W)
-        if pd.Timestamp(st["last_date"]) < ix[0]:
-            raise RuntimeError("the saved record is older than the downloaded files")
-        for t in range(ix.searchsorted(pd.Timestamp(st["last_date"]), side="right"), len(ix)):
-            step(st, W, t, funds)
+    if pd.Timestamp(st["last_date"]) < ix[0]:
+        raise RuntimeError("the saved record is older than the downloaded files")
+    for t in range(ix.searchsorted(pd.Timestamp(st["last_date"]), side="right"), len(ix)):
+        step(st, W, t, funds)
     st["equity"] = st["equity"][-1500:]
     v = R.worth(st)
     S = dict(R.stats(st["closed"]), **{k: x for k, x in R.curve(st["equity"], CAP).items() if k in ("ret_pct", "max_dd_pct")})

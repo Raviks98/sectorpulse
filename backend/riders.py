@@ -415,8 +415,10 @@ def main(now=None):
     today = now.date() if now.hour >= 17 else now.date() - dt.timedelta(days=1)     # the file of a session comes out in the evening
     while today.weekday() > 4:
         today -= dt.timedelta(days=1)
-    mo, ca = load(OUT / "monthly.json"), load(OUT / "calm.json")
-    if st and st.get("ver") == VER and st["last_date"] >= today.isoformat() and mo and mo["last_date"] >= st["last_date"] and (not ca or ca["last_date"] >= st["last_date"]):
+    import calm
+    import monthly
+    mo, ca = (x if x and x.get("ver") == monthly.VER else None for x in (load(OUT / "monthly.json"), load(OUT / "calm.json")))      # a record of an older version starts again
+    if st and st.get("ver") == VER and st["last_date"] >= today.isoformat() and mo and mo["last_date"] >= st["last_date"] and ca and ca["last_date"] >= st["last_date"]:
         print("results riders: already has", st["last_date"])
         return 0
     if st and mo and day_file(today) is None and pd.bdate_range(st["last_date"], today).size <= 2:
@@ -430,12 +432,10 @@ def main(now=None):
     print("results riders:", st["last_date"], "value", st["summary"]["value"], "held", len(st["positions"]), "to buy", [p["symbol"] for p in st["pending"]], "to sell", [p["symbol"] for p in st["positions"] if p["go"]],
           "closed", len(st["closed"]), "coming", len(st["coming"]))
     try:
-        import monthly
         monthly.evening(W, now)
     except Exception as ex:                                           # the next evening run tries again
         print("monthly momentum skipped:", repr(ex))
     try:
-        import calm
         calm.evening(W, now)
     except Exception as ex:
         print("calm trend skipped:", repr(ex))

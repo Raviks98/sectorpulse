@@ -1,6 +1,9 @@
 """Shared Intraday: Open Bounce (buys) and Open Fade (sells) use one pot of money together. A paper rule; nothing here places an order.
 
-At about 9:08 the picks of both setups go on one list, the strongest score first, at most 10. The money is shared equally between them, so that as much of it works as possible,
+At about 9:08 the picks of both setups go on one list, the strongest score first, at most 10. Since January 2027 the list has two filters:
+  buys   only when the middle liquid stock is not set to open higher (market gap 0 or lower). Sells need a gap above 0, so a day has buys or sells, never both
+  sells  no stock that is set to open more than 7% higher
+ The money is shared equally between them, so that as much of it works as possible,
 but never more than CAP rupees in one stock: with all of the money in one or two stocks the past worst fall was larger than the whole pot.
 Rule, limits, safety stops and the exit are those of openbounce.py and openfade.py.
 How it was chosen (December 2026): the limit of 10 and the CAP by return for the worst fall on 2020 to 2026, checked on 2016 to 2019 and with delisted stocks included.
@@ -16,14 +19,19 @@ import numpy as np
 import openbounce as B
 import openfade as S
 
-MAX, CAP, OWN, LEV, DRAWS, SDS = 10, 20000, 30000, 5, 6, (.4, .8)
-RULE = dict(max=MAX, cap=CAP, own=OWN, lev=LEV, cost_pct=B.COST)
+MAX, CAP, OWN, LEV, DRAWS, SDS = 10, 20000, 40000, 5, 6, (.4, .8)
+BUY_MKT, SELL_GAP = 0, 7                                             # % : the highest market gap for buys, and the highest own gap for sells
+RULE = dict(max=MAX, cap=CAP, own=OWN, lev=LEV, cost_pct=B.COST, buy_mkt=BUY_MKT, sell_gap=SELL_GAP)
 
 
 # the morning, on the PC ---------------------------------------------------------------------------------------------------------------------------
 def share(res, money):
     """res: the answer of openbounce.morning, money: rupees that may be traded today, margin included. The common list with a quantity for each stock."""
-    L = [dict(r, side="buy") for r in res["rows"] if r["pick"]] + [dict(r, side="sell") for r in S.picks(res)] if res.get("ok") else []
+    L = []
+    if res.get("ok"):
+        buys = [r for r in res["rows"] if r["pick"]] if res["market"] <= BUY_MKT else []
+        sells = S.picks(dict(res, rows=[r for r in res["rows"] if r["gap"] <= SELL_GAP]))
+        L = [dict(r, side="buy") for r in buys] + [dict(r, side="sell") for r in sells]
     L = sorted(L, key=lambda r: (-abs(r["score"]), r["symbol"]))[:MAX]
     per = min(CAP, money / len(L)) if L else 0
     return [dict({k: v for k, v in r.items() if k != "pick"}, per=round(per), qty=int(per // r["limit"]), state="ordered") for r in L]
@@ -54,8 +62,9 @@ def orders(D):
                 Z = B.blur(Q, np.random.default_rng(1000 * int(y) + k + int(sd * 1e4)), sd)
                 Z = Z[(Z.gap_r.abs() >= B.MINGAP) & (Z.gap.abs() < B.MAXGAP)]
                 Z = Z.assign(score=B.score(M, Z))
-                b, f = B.pick(Z), S.choose(Z)
-                out += [b.assign(side="buy", ok=(b.entry <= b.seen * (1 + B.ROOM / 100)) & b.done, sd=sd, draw=k), S.after(D, f).assign(side="sell", ok=(f.entry >= f.seen * (1 - S.ROOM / 100)) & f.done, sd=sd, draw=k)]
+                for plain in (False, True):                                    # plain: without the two filters, only for the comparison
+                    b, f = (B.pick(Z), S.choose(Z)) if plain else (B.pick(Z[Z.mgap <= BUY_MKT]), S.choose(Z[Z.gap <= SELL_GAP]))
+                    out += [b.assign(side="buy", ok=(b.entry <= b.seen * (1 + B.ROOM / 100)) & b.done, sd=sd, draw=k, plain=plain), S.after(D, f).assign(side="sell", ok=(f.entry >= f.seen * (1 - S.ROOM / 100)) & f.done, sd=sd, draw=k, plain=plain)]
         print(y, len(Q), flush=True)
     return pd.concat(out, ignore_index=True)
 
@@ -83,6 +92,8 @@ def mean(L):
 
 def replay(D):
     O, out = orders(D), {}
+    old = sized(O[O.plain & (O.sd == SDS[0])])
+    O = O[~O.plain]
     for sd in SDS:
         T = sized(O[O.sd == sd])
         T = T[T.ok]
@@ -97,7 +108,7 @@ def replay(D):
                            curve=[[str(d.date()), round(v)] for d, v in mid.groupby("date").pnl.sum().cumsum().items()],
                            trades=[dict(date=str(x.date.date()), symbol=x.symbol, side=x.side, score=round(x.score, 2), entry=round(x.entry, 2), money=round(x.money), pct=round(x.result, 2), pnl=round(x.pnl), how=B.ended(x, B.STOP)) for x in mid.iloc[::-1].itertuples()])
             out["span"], out["sessions"] = (str(mid.date.min().date()), str(mid.date.max().date())), int((D["c"].index >= mid.date.min()).sum())
-    return dict(rule=RULE, start=out["span"][0], end=out["span"][1], sessions=out["sessions"], real=out[SDS[0]], worse=out[SDS[1]])
+    return dict(rule=RULE, start=out["span"][0], end=out["span"][1], sessions=out["sessions"], real=out[SDS[0]], worse=out[SDS[1]], before=dict(summary=mean([stats(g) for _, g in old[old.ok].groupby("draw")])))
 
 
 def main():

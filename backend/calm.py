@@ -6,7 +6,8 @@ On the last session of a month, among the 500 most traded stocks (the same list 
   calm     how small the falling days of the last 126 sessions were
 A held stock is sold when it is no longer among the first 60. Free places go to the best stocks that are not held. All at the next open.
 While the average liquid stock is below its own 200-day average nothing is changed: no buying and no selling.
-2,00,000 rupees in 20 equal places. Money, costs and orders exactly as in monthly.py, whose code is used here.
+One exception, once: when the live record is new and the market is weak at its first check, the best 5 are bought (half of the places). The rest follows when the market is no longer weak.
+1,30,000 rupees in 10 equal places, its part of the plan (config/plan.json). Money, costs and orders exactly as in monthly.py, whose code is used here.
 A stock whose price is reset by a very large dividend or a demerger is counted as sold at the last price before it, and is left alone for 126 sessions.
 How it was chosen (December 2026): 56 indicators and 19 combinations on 2011 to 2018 only, then one look at the later years. It does not beat Monthly Momentum's profit; it falls less.
 It was tested as a replacement for A-Grade Daily and Weekly Leaders.
@@ -26,7 +27,8 @@ spec = importlib.util.find_spec("monthly")                            # a second
 B = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(B)
 R, OUT = B.R, B.OUT
-B.CAP, B.SLOTS, B.BUFFER, B.RULE = 200000, 20, 60, dict(B.RULE, capital=200000, slots=20)
+B.CAP, B.SLOTS, B.BUFFER, B.RULE = 130000, 10, 60, dict(B.RULE, capital=130000, slots=10)
+HALF = 5                                                              # places filled at the start of the live record in a weak market
 money, REST = B.step, 126
 
 
@@ -67,15 +69,25 @@ def ranking(W, t, funds):
 plain = B.decide
 
 
-def decide(st, W, t, funds, slots=20, buffer=60):
+def decide(st, W, t, funds, slots=10, buffer=60):
+    first = st.pop("first", False)                                    # only a new live record has this mark, never a replay
     st["picked"], st["weak"] = str(W["c"].index[t].date()), not market(W, t)
     if st["weak"]:
         st["free"] = 0
+        if first and not st["positions"]:
+            plain(st, W, t, funds, slots, buffer)
+            st["free"] = st["half"] = min(HALF, len(st["pending"]))
         return
     plain(st, W, t, funds, slots, buffer)
 
 
-def step(st, W, t, funds, slots=20, buffer=60, cost=B.COST):
+def fits(W, t, s, place):
+    """Can one place buy this stock at the open of session t? The same questions monthly.step asks."""
+    at = lambda k: float(W[k].iat[t, W["c"].columns.get_loc(s)]) if s in W["c"].columns else float("nan")
+    return at("o") > 0 and place >= at("rawo") and not (at("h") == at("l") and at("r") > .018)
+
+
+def step(st, W, t, funds, slots=10, buffer=60, cost=B.COST):
     Z, cols, day = resets(W), W["c"].columns, str(W["c"].index[t].date())
     for p in list(st["positions"]):
         if p["symbol"] in cols and Z[t, cols.get_loc(p["symbol"])]:
@@ -86,10 +98,14 @@ def step(st, W, t, funds, slots=20, buffer=60, cost=B.COST):
                                      pnl=round(got - paid - B.FEE, 2), pct=round((got / paid - 1) * 100, 2), days=p["days"] + 1))
     fresh = Z[max(0, t - REST + 1):t + 1].any(axis=0)
     st["pending"] = [q for q in st["pending"] if q["symbol"] in cols and not fresh[cols.get_loc(q["symbol"])]]
+    half = st.pop("half", 0)
+    if half:
+        place = min(R.worth(st) / slots, st["cash"] / (1 + cost / 2))
+        st["pending"] = [q for q in st["pending"] if fits(W, t, q["symbol"], place)][:half]
     money(st, W, t, funds, slots, buffer, cost)
 
 
-def run(W, funds, since, slots=20, buffer=60, cost=B.COST):
+def run(W, funds, since, slots=10, buffer=60, cost=B.COST):
     return first(W, funds, since, slots, buffer, cost)
 
 
@@ -110,8 +126,8 @@ def replay():
         B.OUT = pathlib.Path(d)
         res = B.replay()
         live = R.load(B.OUT / "monthly.json")
-    names = ("This account: 20 stocks", "Double costs", "20 stocks, sold as soon as they leave the first 10", "20 stocks again", "30 stocks")
-    res["checks"] = [dict(c, name=n) for c, n in zip(res["checks"], names) if "again" not in n and "first 10" not in n]
+    names = ("This account: 10 stocks", "Double costs", "10 stocks, sold as soon as they leave the first 10", "20 stocks", "30 stocks")
+    res["checks"] = [dict(c, name=n) for c, n in zip(res["checks"], names) if "first 10" not in n]
     (OUT / "calm_replay.json").write_text(json.dumps(res, separators=(",", ":"), default=float))
     if not R.load(OUT / "calm.json"):
         (OUT / "calm.json").write_text(json.dumps(live, separators=(",", ":"), default=float))

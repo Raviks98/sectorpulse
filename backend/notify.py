@@ -447,15 +447,20 @@ def monthly_items(out, now, path, name="monthly", title="Monthly Momentum"):
     day = st.get("last_date") if st else None
     if not day or st.get("picked") != day or not 0 <= (now.date() - dt.date.fromisoformat(day)).days <= 5:
         return []
-    buy, sell = st.get("pending", [])[:st.get("free", 0)], [p for p in st.get("positions", []) if p.get("go")]
+    plan = size("momentum" if name == "monthly" else name)
+    per = plan[0] if plan else st.get("place", 0)
+    can = [p for p in st.get("pending", []) if per >= p["close"]]            # a stock that costs more than one place is passed over, the next one takes its turn
+    buy, spare, sell = can[:st.get("free", 0)], can[st.get("free", 0):][:3], [p for p in st.get("positions", []) if p.get("go")]
     key = f"{name}:{day}"
     if key in set((load(path) or {}).get("sent", [])):
         return []
     L = ["🔴 Sell at the next open"] + [f"{p['symbol']}  {rs(p['last'])}{move(p['last'], p['entry'])}" for p in sell] if sell else []
-    plan = size("momentum" if name == "monthly" else name)
-    per = plan[0] if plan else st.get("place", 0)
     head = ["🟢 Buy at the next open"] + ([f"Your plan: at most {plan[1]} stocks of ₹{per:,.0f} each, from the top of this list"] if plan else [])
-    L += head + [f"{p['symbol']}  " + (f"about {int(per // p['close'])} shares" if per >= p["close"] else "costs too much for your plan, skip") + f", last close {rs(p['close'])}" for p in buy] if buy else []
+    L += head + [f"{p['symbol']}  " + f"about {(n := int(per // p['close']))} share{'s' * (n != 1)}, last close {rs(p['close'])}" for p in buy] if buy else []
+    if buy and st.get("half"):
+        L += [f"The market check is off: only {len(buy)} stocks now, to start. The other places are filled when the check turns on."]
+    if buy and spare:
+        L += ["If one is locked at its upper circuit, take the next: " + ", ".join(p["symbol"] for p in spare)]
     m = card("📅", f"{title} · Changes for the month", f"{len(sell)} out, {len(buy)} in", None, L or ["Weak market: nothing is bought or sold this month" if st.get("weak") else "No change this month"])
     m.chart = None                                           # the line under the title is a count, not a stock
     return [([key], m)]
