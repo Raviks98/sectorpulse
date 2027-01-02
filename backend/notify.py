@@ -39,7 +39,7 @@ KEYS = dict(expected=("dawn", None), dawn=("dawn", "BUY"), dawnlock=("dawn", Non
             reclaim=("reclaim", "BUY"), reclaimout=("reclaim", "SELL"), rev=("reversal", "BUY"), revlock=("reversal", None), revoff=("reversal", None), revout=("reversal", "SELL"),
             agrade=("agrade", "BUY"), agradeout=("agrade", "SELL"), weekly=("weekly", "BUY"), wsell=("weekly", "SELL"), wsold=("weekly", None),
             ridersbuy=("riders", "BUY"), riderssell=("riders", "SELL"), ridersin=("riders", None), ridersout=("riders", None), riders=("riders", None), monthly=("momentum", "BUY"), calm=("calm", "BUY"),
-            night=("fno", "BUY"), nightdue=("fno", "SELL"), nightout=("fno", None), nightno=("fno", None), nightbad=("fno", None), reminder=(None, "SELL"), squareoff=(None, "SELL"))
+            heldsell=(None, "SELL"), night=("fno", "BUY"), nightdue=("fno", "SELL"), nightout=("fno", None), nightno=("fno", None), nightbad=("fno", None), reminder=(None, "SELL"), squareoff=(None, "SELL"))
 SETUPS = {"Dawn Auction": "dawn", "9:30 Leader Dip": "dip", "9:15 Reclaim": "reclaim", "Intraday Reversal": "reversal"}
 
 
@@ -470,10 +470,24 @@ def calm_items(out, now, path):
     return monthly_items(out, now, path, "calm", "Calm Trend")
 
 
+def holdings_items(out, now, path):
+    """The Portfolio's own stocks that their setup now sells (docs/data/holdings_exit.json): one message for each."""
+    items = []
+    for x in (load(out / "holdings_exit.json") or {}).get("sell", []):
+        if not 0 <= (now.date() - dt.date.fromisoformat(x["date"])).days <= 10:
+            continue
+        key = f"heldsell:{x['k']}:{x['date']}:{x['sym']}"
+        name = "Monthly Momentum" if x["k"] == "momentum" else "Calm Trend"
+        close = f"💰 Last close  {rs(x['close'])}{move(x['close'], x['entry'])} since entry" if x.get("close") else None
+        items.append(([key], card("📉", f"Your portfolio · Sell · {name}", x["sym"], None, [
+            f"🔴 Sell {x['qty']} shares at the next open", close, f"🟢 Your entry  {rs(x['entry'])}"])))
+    return items
+
+
 def riders(out=OUT, now=None, post=send):
     now = now or dt.datetime.now(IST)
     path = out / "telegram_riders.json"
-    return once(path, riders_items(out, now, path) + monthly_items(out, now, path) + calm_items(out, now, path), now.date().isoformat(), post) if enabled() else 0
+    return once(path, holdings_items(out, now, path) + riders_items(out, now, path) + monthly_items(out, now, path) + calm_items(out, now, path), now.date().isoformat(), post) if enabled() else 0
 
 
 def samples():

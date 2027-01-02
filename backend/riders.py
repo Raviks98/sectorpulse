@@ -418,7 +418,8 @@ def main(now=None):
     import calm
     import monthly
     mo, ca = (x if x and x.get("ver") == monthly.VER else None for x in (load(OUT / "monthly.json"), load(OUT / "calm.json")))      # a record of an older version starts again
-    if st and st.get("ver") == VER and st["last_date"] >= today.isoformat() and mo and mo["last_date"] >= st["last_date"] and ca and ca["last_date"] >= st["last_date"]:
+    seen = (load(OUT / "holdings_exit.json") or {}).get("checked") or ""                  # the sell check of the Portfolio's own stocks
+    if st and st.get("ver") == VER and st["last_date"] >= today.isoformat() and mo and mo["last_date"] >= st["last_date"] and ca and ca["last_date"] >= st["last_date"] and seen >= st["last_date"]:
         print("results riders: already has", st["last_date"])
         return 0
     if st and mo and day_file(today) is None and pd.bdate_range(st["last_date"], today).size <= 2:
@@ -439,6 +440,11 @@ def main(now=None):
         calm.evening(W, now)
     except Exception as ex:
         print("calm trend skipped:", repr(ex))
+    try:
+        import holdings
+        holdings.exits(W, monthly.fund_names(W["c"].index[-1].date()))
+    except Exception as ex:
+        print("holdings sell check skipped:", repr(ex))
     return 0
 
 
