@@ -2,7 +2,7 @@
 /* The same charts as on the PC, for the website: candles come from the site's own candle address, trades from its data files,
    and everything you save (layout, watchlists, drawings, Pine scripts) stays in this browser. Nothing is sent anywhere. */
 const HOSTED=(()=>{
-const SRC={"1m":["1m",1],"3m":["1m",3],"5m":["5m",5],"15m":["15m",15],"30m":["30m",30],"1h":["60m",60],"2h":["60m",120],"1d":["1d",0]},IST=19800,mem={},file={};
+const SRC={"1m":["1m",1],"3m":["1m",3],"5m":["5m",5],"15m":["15m",15],"30m":["30m",30],"1h":["60m",60],"2h":["60m",120],"4h":["60m",240],"1d":["1d",0]},IST=19800,mem={},file={};
 const get=k=>{try{return JSON.parse(localStorage.getItem("sp-chart-"+k))}catch(e){return mem[k]||null}},put=(k,v)=>{mem[k]=v;try{localStorage.setItem("sp-chart-"+k,JSON.stringify(v))}catch(e){throw new Error("This browser did not save it")}};
 /* the data files change all day on GitHub; the copy beside this page is only as new as the page */
 const RAW="https://raw.githubusercontent.com/Raviks98/sectorpulse/main/docs/data/";
@@ -28,10 +28,11 @@ let SEC=null;const sec=async()=>{if(!SEC){const s=await J("sectors").catch(()=>n
 async function api(u,body){const q=new URL(u,location.origin),p=q.pathname,g=k=>q.searchParams.get(k);
  if(p==="/api/bars"){const s=g("s"),tf=g("tf"),to=+g("to")||0,[src]=SRC[tf],R=await ask(s,src,to?to-IST-60:0),rows=fold(R,tf);return{rows,src:"Yahoo",more:rows.length>0&&(src==="1d"||src==="1m")}}
  if(p==="/api/state"){const k=g("k");if(body===undefined)return get(k)||{};if(k==="drawings"){const d=get(k)||{};for(const s in body){d[s]=body[s];if(!body[s].length)delete d[s]}body=d}put(k,body);return{ok:true}}
- if(p==="/api/symbols"){const S=await sec();return[["NIFTY","Index"],["BANKNIFTY","Index"],...Object.keys(S).sort().map(s=>[s,S[s][0]])]}
+ if(p==="/api/symbols"){const S=await sec();return[...["NIFTY","BANKNIFTY","SENSEX","NIFTYIT","MIDCAP50","SMALLCAP250","NIFTY500"].map(s=>[s,"Index"]),...Object.keys(S).sort().map(s=>[s,S[s][0]])]}
+ if(p==="/api/peers"){const S=await sec(),a=S[g("s")];if(!a||a[2]==null)return{};const P=Object.values(S).filter(x=>x[0]===a[0]&&x[2]!=null);return{group:a[0],pct:a[2],n:P.length,rank:P.filter(x=>x[2]>a[2]).length+1}}
  if(p==="/api/trades")return trades();if(p==="/api/past")return past(g("s"));return[]}
 const open=()=>{const d=new Date(Date.now()+IST*1e3),m=d.getUTCHours()*60+d.getUTCMinutes(),w=d.getUTCDay();return w>0&&w<6&&m>=555&&m<=935};
 /* in market hours the charts on screen take their newest candles every 5 seconds, the watchlist keeps the prices of the last scan */
 function stream(syms,cells,on){let dead=false,first=true;const go=async()=>{if(dead)return;if(first){const S=await sec().catch(()=>({})),q={};syms.forEach(s=>{const a=S[s];if(a&&a[1])q[s]=[a[1],a[2]==null?null:a[1]/(1+a[2]/100)]});on({q,st:{keys:true,stream:true,state:open()?"running":"after hours",hosted:true},v:1})}
-  if(!document.hidden&&(open()||first)){for(const c of cells){const[s,tf0]=c.split(":"),tf=tf0==="1w"?"1d":tf0;try{const R=fold(await ask(s,SRC[tf][0],0,tf==="1d"?5:1),tf);if(dead)return;R.slice(-3).forEach(b=>on({b:{[c]:b}}));const l=LAST[s],a=SEC&&SEC[s];if(l&&R.length)on({q:{[s]:[l[0],a&&a[1]&&a[2]!=null?a[1]/(1+a[2]/100):l[0]]},st:{keys:true,stream:true,state:open()?"running":"after hours",hosted:true,lag:open()?Math.max(0,Math.round(Date.now()/1e3-l[1])):null}})}catch(e){if(!dead)on({st:{keys:true,stream:false,state:open()?"running":"after hours",hosted:true}})}}}first=false;if(!dead){on({});setTimeout(go,5000)}};go();return{close(){dead=true;this.readyState=2},readyState:1}}
+  if(!document.hidden&&(open()||first)){for(const c of cells){const[s,tf0]=c.split(":"),tf=tf0==="1w"||tf0==="1mo"?"1d":tf0;try{const R=fold(await ask(s,SRC[tf][0],0,tf==="1d"?5:1),tf);if(dead)return;R.slice(-3).forEach(b=>on({b:{[c]:b}}));const l=LAST[s],a=SEC&&SEC[s];if(l&&R.length)on({q:{[s]:[l[0],a&&a[1]&&a[2]!=null?a[1]/(1+a[2]/100):l[0]]},st:{keys:true,stream:true,state:open()?"running":"after hours",hosted:true,lag:open()?Math.max(0,Math.round(Date.now()/1e3-l[1])):null}})}catch(e){if(!dead)on({st:{keys:true,stream:false,state:open()?"running":"after hours",hosted:true}})}}}first=false;if(!dead){on({});setTimeout(go,5000)}};go();return{close(){dead=true;this.readyState=2},readyState:1}}
 return{api,stream}})();
