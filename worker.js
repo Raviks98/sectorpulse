@@ -63,7 +63,7 @@ async function dispatch(file, env) {
 const DAY = 86400;
 const SPAN = { "1m": 7 * DAY, "5m": 59 * DAY, "15m": 59 * DAY, "30m": 59 * DAY, "60m": 729 * DAY, "1d": 3653 * DAY };   // seconds of history in one answer
 const REACH = { "1m": 29 * DAY, "5m": 59 * DAY, "15m": 59 * DAY, "30m": 59 * DAY, "60m": 729 * DAY, "1d": 40 * 366 * DAY };  // how far back Yahoo goes at all
-const INDEX = { NIFTY: "^NSEI", BANKNIFTY: "^NSEBANK" };
+const INDEX = { NIFTY: "^NSEI", BANKNIFTY: "^NSEBANK", SENSEX: "^BSESN", NIFTYIT: "^CNXIT", MIDCAP50: "^NSEMDCP50", SMALLCAP250: "NIFTYSMLCAP250.NS", NIFTY500: "^CRSLDX" };
 
 function reply(status, body) {
   return new Response(typeof body === "string" ? body : JSON.stringify(body), {
