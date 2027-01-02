@@ -19,7 +19,7 @@ import numpy as np
 import openbounce as B
 import openfade as S
 
-MAX, CAP, OWN, LEV, DRAWS, SDS = 10, 20000, 40000, 5, 6, (.4, .8)
+MAX, CAP, OWN, LEV, DRAWS, SDS = 10, 30000, 40000, 5, 6, (.4, .8)
 BUY_MKT, SELL_GAP = 0, 7                                             # % : the highest market gap for buys, and the highest own gap for sells
 RULE = dict(max=MAX, cap=CAP, own=OWN, lev=LEV, cost_pct=B.COST, buy_mkt=BUY_MKT, sell_gap=SELL_GAP)
 
