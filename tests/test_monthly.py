@@ -112,6 +112,7 @@ def test_a_stock_dearer_than_one_place_is_passed_over(tmp_path):
 def test_the_records_have_the_money_of_the_plan():
     import json, calm
     b = {x["id"]: x for x in json.loads((pathlib.Path(__file__).resolve().parents[1] / "config" / "plan.json").read_text())["b"]}
-    assert b["pos"]["mom"] == M.CAP and b["pos"]["amt"] - b["pos"]["mom"] == calm.B.CAP and b["pos"]["places"] == M.SLOTS + calm.B.SLOTS
+    # part of Calm Trend's money sits in the Expiry Day pot while it waits
+    assert b["pos"]["mom"] == M.CAP and b["pos"]["amt"] - b["pos"]["mom"] <= calm.B.CAP and b["pos"]["places"] == M.SLOTS + calm.B.SLOTS
     import pool
-    assert b["intra"]["amt"] == pool.OWN and b["intra"]["lev"] == pool.LEV and [s for x in b.values() for s in x["s"]] == ["momentum", "calm", "pool"]
+    assert b["intra"]["amt"] == pool.OWN and b["intra"]["lev"] == pool.LEV and b["intra"]["cap"] == pool.CAP and [s for x in b.values() for s in x["s"]] == ["momentum", "calm", "pool", "expiry"]
